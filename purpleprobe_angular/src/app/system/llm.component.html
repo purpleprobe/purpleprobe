@@ -1,0 +1,85 @@
+<div class="pp-page">
+  <div class="pp-page-head">
+    <div>
+      <h1 class="pp-h1">Brain</h1>
+      <p class="pp-sub">Format, model and rate-limit tuning shared by every operative.</p>
+    </div>
+  </div>
+
+  <div class="llm-layout">
+    <div class="pp-card profiles-card">
+      <div class="pp-card-pad list-head">
+        <div>
+          <strong>Profiles</strong>
+          <p class="pp-muted small">Click to edit; every agent shares one active profile and its rate limits.</p>
+        </div>
+        <button type="button" class="pp-btn pp-btn-ghost pp-btn-sm" (click)="newProfile()"><pp-icon name="plus" /> New</button>
+      </div>
+      <div class="list">
+        @for (p of profiles; track p.id) {
+          <button type="button" class="profile" [class.selected]="p.id === selectedId" (click)="select(p.id)">
+            <div class="row">
+              <pp-icon [name]="p.favorite ? 'star' : 'cpu'" [class.fav]="p.favorite" />
+              <strong>{{ p.name }}</strong>
+              <span class="pp-chip">{{ p.vendor }}</span>
+            </div>
+            <span class="pp-muted small pp-mono">{{ p.model }}</span>
+            <span class="pp-muted small">{{ p.keyMasked }} &middot; {{ p.rps }}/s &middot; {{ p.rpm }}/min</span>
+            @if (p.active) {
+              <span class="pp-chip pp-chip-dark active-chip">Active</span>
+            } @else {
+              <button type="button" class="pp-btn pp-btn-ghost pp-btn-sm" (click)="activate(p.id); $event.stopPropagation()">Set active</button>
+            }
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="pp-card pp-card-pad edit-card">
+      <div class="edit-head">
+        <h2 class="pp-h2">{{ selected ? 'Edit profile: ' + selected.name : 'New profile' }} @if (selected?.active) { <span class="pp-chip pp-chip-accent">Active</span> }</h2>
+        <p class="pp-muted small">Changes apply to every agent immediately after you save.</p>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="save()">
+        <div class="field-grid">
+          <div class="field"><label class="pp-label">Name</label><input class="pp-input" type="text" formControlName="name" /></div>
+          <div class="field"><label class="pp-label">Format</label>
+            <select class="pp-select" formControlName="vendor">
+              <option value="Anthropic">Anthropic</option>
+              <option value="OpenAI">OpenAI</option>
+              <option value="DeepSeek">DeepSeek</option>
+              <option value="Local">Local</option>
+            </select>
+          </div>
+          <div class="field full"><label class="pp-label">Model</label><input class="pp-input pp-mono" type="text" formControlName="model" placeholder="e.g. claude-opus-4-8" /></div>
+          <div class="field full"><label class="pp-label">Base URL (optional)</label><input class="pp-input pp-mono" type="text" formControlName="baseUrl" placeholder="defaults to the provider's own API" /></div>
+          <div class="field full">
+            <label class="pp-label">API key</label>
+            <input class="pp-input" type="password" formControlName="apiKey" [placeholder]="selected ? 'Already set (' + selected.keyMasked + '), leave blank to keep it' : 'Paste your provider API key'" />
+          </div>
+          <div class="field"><label class="pp-label">Requests / second</label><input class="pp-input" type="number" formControlName="rps" /><p class="pp-hint">0 = unlimited.</p></div>
+          <div class="field"><label class="pp-label">Requests / minute</label><input class="pp-input" type="number" formControlName="rpm" /><p class="pp-hint">0 = unlimited.</p></div>
+          <div class="field"><label class="pp-label">Context window (K tokens)</label><input class="pp-input" type="number" formControlName="contextWindowK" /></div>
+          <div class="field"><label class="pp-label">Thinking mode</label>
+            <select class="pp-select" formControlName="thinking">
+              <option value="off">Off</option>
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="edit-actions">
+          @if (selected) {
+            <button type="button" class="pp-btn pp-btn-ghost" (click)="activate(selected.id)" [disabled]="selected.active">Set as active</button>
+          }
+          <button type="submit" class="pp-btn pp-btn-primary" [disabled]="form.invalid || saving">
+            @if (saving) { <span class="pp-spinner"></span> } Save changes
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,79 @@
+PurpleProbe
+Copyright (C) 2026 Purple Security <purplesecurityorg@gmail.com>
+
+PurpleProbe is free software: you can redistribute it and/or modify it under
+the terms of the GNU Affero General Public License v3.0 (AGPL-3.0) as published
+by the Free Software Foundation. See the LICENSE file for the full text.
+
+PurpleProbe is distributed WITHOUT ANY WARRANTY; without even the implied
+warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+
+Upstream attribution
+--------------------
+
+PurpleProbe is a derivative work. It is a re-implementation (port) of the
+ARTEX autonomous penetration-testing system from its original stack (Go
+backend, Next.js frontend) to Python/FastAPI (backend) and Angular
+(frontend). The following works are the basis of that derivation, and their
+copyright notices are preserved here as AGPL-3.0 requires.
+
+  ARTEX
+    Original author: Autumn-27
+    Source:          https://github.com/Autumn-27/ARTEX
+    License:         GNU Affero General Public License v3.0
+    (The upstream repository is no longer publicly reachable.)
+
+  ARTEX Global (localized edition of ARTEX)
+    Maintainer:      jiwoochris
+    Source:          https://github.com/jiwoochris/artex-global
+    License:         GNU Affero General Public License v3.0
+
+Modifications made by PurpleProbe (2026): the backend was rewritten in
+Python 3.12 / FastAPI / SQLAlchemy (multi-tenant organizations, Stripe
+billing, container-sandboxed tool execution, Alembic migrations) and the
+frontend was rewritten in Angular 20. Both are distributed under AGPL-3.0, the
+same license as the upstream works.
+
+The upstream authors' additional usage restrictions and disclaimer (use only
+against systems you own or are explicitly authorized to test; no illegal
+intrusion, data theft or denial of service) are carried over in the README
+and apply in spirit to every user of this project.
+
+
+Third-party material
+--------------------
+
+The upstream ARTEX frontend (web/) includes dashboard/UI template code
+licensed under the MIT License. PurpleProbe's Angular UI is a rewrite modelled
+on that frontend; the notice is preserved here to cover any retained material:
+
+  Copyright (c) 2024 Mohammed Arham Khan
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to
+  deal in the Software without restriction, including without limitation the
+  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+  sell copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in
+  all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+  IN THE SOFTWARE.
+
+The upstream ARTEX knowledge pack (MITRE ATT&CK, OWASP WSTG under
+CC-BY-SA-4.0, MITRE CWE) is distributed under its own terms and is NOT
+covered by AGPL-3.0. PurpleProbe does not bundle that data. If you add any of
+it, keep the original notices and licenses.
+
+Runtime dependencies (FastAPI, SQLAlchemy, Angular, RxJS, etc.) are installed
+from PyPI and npm under their own permissive licenses (MIT, BSD, Apache-2.0),
+which are compatible with AGPL-3.0. Their license texts ship with the
+installed packages.

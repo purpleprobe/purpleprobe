@@ -1,0 +1,56 @@
+<div class="pp-page pp-page-narrow">
+  <div class="pp-page-head">
+    <div>
+      <h1 class="pp-h1">Control Panel</h1>
+      <p class="pp-sub">Your operator profile, appearance and this machine's local data.</p>
+    </div>
+  </div>
+
+  <div class="pp-card pp-card-pad section">
+    <h2 class="pp-h2">Appearance</h2>
+    <p class="pp-muted">Pick how PurpleProbe looks on this device.</p>
+    <div class="theme-picks">
+      <button type="button" class="pick" [class.on]="(theme.theme$ | async) === 'light'" (click)="theme.set('light')"><pp-icon name="sun" /> Light</button>
+      <button type="button" class="pick" [class.on]="(theme.theme$ | async) === 'dark'" (click)="theme.set('dark')"><pp-icon name="moon" /> Dark</button>
+    </div>
+  </div>
+
+  @if (operator) {
+    <div class="pp-card pp-card-pad section">
+      <h2 class="pp-h2">Operator profile</h2>
+      <div class="field-grid">
+        <div class="field"><label class="pp-label">Name</label><input class="pp-input" type="text" [value]="operator.name" /></div>
+        <div class="field"><label class="pp-label">Email</label><input class="pp-input" type="email" [value]="operator.email" /></div>
+      </div>
+      <div class="edit-actions"><button type="button" class="pp-btn pp-btn-primary" (click)="save()">Save changes</button></div>
+    </div>
+  }
+
+  <div class="pp-card pp-card-pad section">
+    <h2 class="pp-h2">Billing</h2>
+    <p class="pp-muted">
+      {{ organization?.name }} is on
+      <strong>{{ subscription?.plan?.name ?? 'no plan yet' }}</strong>
+      &middot; <span class="pp-dot-status" [class]="subscription?.status === 'active' ? 'done' : subscription?.status === 'trialing' ? 'running' : 'error'">{{ subscription?.status ?? organization?.status }}</span>
+    </p>
+    <div class="plan-grid">
+      @for (p of plans; track p.id) {
+        <div class="plan" [class.current]="subscription?.plan?.key === p.key">
+          <strong>{{ p.name }}</strong>
+          <span class="price">\${{ p.priceCents / 100 }}<small>/{{ p.interval }}</small></span>
+          <span class="pp-muted small">Up to {{ p.maxConcurrentTasks }} concurrent task{{ p.maxConcurrentTasks === 1 ? '' : 's' }} &middot; {{ p.maxCompanies }} compan{{ p.maxCompanies === 1 ? 'y' : 'ies' }}</span>
+          <button type="button" class="pp-btn" [class.pp-btn-ghost]="subscription?.plan?.key !== p.key" [class.pp-btn-primary]="subscription?.plan?.key === p.key" [disabled]="checkingOut === p.key" (click)="checkout(p.key)">
+            @if (checkingOut === p.key) { <span class="pp-spinner"></span> }
+            {{ subscription?.plan?.key === p.key ? 'Manage' : 'Choose plan' }}
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+
+  <div class="pp-card pp-card-pad section danger">
+    <h2 class="pp-h2">Account</h2>
+    <p class="pp-muted">Signed in as {{ operator?.email }}.</p>
+    <div class="edit-actions"><button type="button" class="pp-btn pp-btn-ghost" (click)="logout()"><pp-icon name="log-out" /> Log out</button></div>
+  </div>
+</div>

@@ -1,0 +1,58 @@
+<div class="pp-page">
+  <div class="pp-page-head">
+    <div>
+      <h1 class="pp-h1">Tripwires</h1>
+      <p class="pp-sub">Checked before every tool call, in priority order; the first wire that trips wins.</p>
+    </div>
+    <button type="button" class="pp-btn pp-btn-primary" (click)="openForm()"><pp-icon name="plus" /> Set tripwire</button>
+  </div>
+
+  <div class="pp-card">
+    <div class="pp-table-wrap">
+      <table class="pp-table">
+        <thead><tr><th>Priority</th><th>Name</th><th>Target</th><th>Type</th><th>Pattern</th><th>Policy</th><th>Enabled</th><th></th></tr></thead>
+        <tbody>
+          @for (r of rules; track r.id) {
+            <tr>
+              <td class="num">{{ r.priority }}</td>
+              <td><strong>{{ r.name }}</strong></td>
+              <td class="pp-muted small">{{ r.target }}</td>
+              <td class="pp-muted small">{{ r.matchType }}</td>
+              <td class="pp-mono small pattern">{{ r.pattern }}</td>
+              <td><span class="pp-chip policy" [class]="r.policy">{{ r.policy }}</span></td>
+              <td><button type="button" class="pp-toggle" [class.on]="r.enabled" (click)="toggle(r.id)" [attr.aria-pressed]="r.enabled" aria-label="Toggle rule"></button></td>
+              <td><button type="button" class="pp-btn pp-btn-ghost pp-btn-icon pp-btn-sm" (click)="remove(r.id)" aria-label="Delete rule"><pp-icon name="trash" /></button></td>
+            </tr>
+          }
+          @empty {
+            <tr><td colspan="8"><pp-empty icon="shield" title="No rules yet" text="Add one to start guarding destructive or exfiltration-prone commands." /></td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  @if (showForm) {
+    <pp-modal title="New intercept rule" (close)="showForm = false">
+      <form [formGroup]="form" (ngSubmit)="submit()" class="rule-form">
+        <div class="field"><label class="pp-label">Name</label><input class="pp-input" type="text" formControlName="name" placeholder="e.g. Destructive commands need approval" /></div>
+        <div class="row">
+          <div class="field"><label class="pp-label">Target</label>
+            <select class="pp-select" formControlName="target"><option value="command">Command</option><option value="input">Input</option><option value="output">Output</option></select>
+          </div>
+          <div class="field"><label class="pp-label">Match type</label>
+            <select class="pp-select" formControlName="matchType"><option value="string">String</option><option value="regex">Regex</option><option value="glob">Glob</option></select>
+          </div>
+        </div>
+        <div class="field"><label class="pp-label">Pattern</label><input class="pp-input pp-mono" type="text" formControlName="pattern" placeholder="rm\s+-rf|mkfs" /></div>
+        <div class="field"><label class="pp-label">Policy</label>
+          <select class="pp-select" formControlName="policy"><option value="ask">Ask for approval</option><option value="deny">Deny</option><option value="allow">Allow</option></select>
+        </div>
+        <div class="actions">
+          <button type="button" class="pp-btn pp-btn-ghost" (click)="showForm = false">Cancel</button>
+          <button type="submit" class="pp-btn pp-btn-primary" [disabled]="form.invalid">Add rule</button>
+        </div>
+      </form>
+    </pp-modal>
+  }
+</div>

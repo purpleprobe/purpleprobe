@@ -1,0 +1,45 @@
+<div class="pp-page">
+  <div class="pp-page-head">
+    <div>
+      <h1 class="pp-h1">Black Box</h1>
+      <p class="pp-sub">Backend flight recorder &middot; planner, workers, the database and traffic.</p>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <label class="search-box">
+      <pp-icon name="search" />
+      <input type="text" placeholder="Filter text or source..." [(ngModel)]="search" />
+    </label>
+    <div class="pp-tabs level-tabs">
+      <button type="button" class="pp-tab" [class.active]="level === 'all'" (click)="level = 'all'">All</button>
+      <button type="button" class="pp-tab" [class.active]="level === 'info'" (click)="level = 'info'">info</button>
+      <button type="button" class="pp-tab" [class.active]="level === 'warn'" (click)="level = 'warn'">warn</button>
+      <button type="button" class="pp-tab" [class.active]="level === 'error'" (click)="level = 'error'">error</button>
+    </div>
+    <div class="right">
+      <span class="pp-muted small">{{ filtered.length }} lines &middot; {{ count('warn') }} warnings &middot; {{ count('error') }} errors</span>
+      <button type="button" class="pp-btn pp-btn-ghost pp-btn-sm" (click)="paused = !paused">
+        <pp-icon [name]="paused ? 'play' : 'pause'" /> {{ paused ? 'Resume' : 'Pause' }}
+      </button>
+      <button type="button" class="pp-btn pp-btn-ghost pp-btn-sm" (click)="clear()"><pp-icon name="trash" /> Clear</button>
+    </div>
+  </div>
+
+  <div class="pp-card log-card">
+    @if (filtered.length) {
+      <ul class="log-list pp-mono">
+        @for (l of filtered; track l.id) {
+          <li [class]="l.level">
+            <span class="dot"></span>
+            <time>{{ l.time | date: 'HH:mm:ss' }}</time>
+            <span class="pp-chip source">{{ l.source }}</span>
+            <span class="message">{{ l.message }}</span>
+          </li>
+        }
+      </ul>
+    } @else {
+      <pp-empty icon="scroll" title="No log lines" [text]="cleared ? 'Cleared - new lines will appear here as they happen.' : 'Nothing matches this filter.'" />
+    }
+  </div>
+</div>

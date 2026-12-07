@@ -1,0 +1,129 @@
+/* PurpleProbe "Signal Room" design tokens. A dark ink operations rail frames a pale lavender canvas; ultraviolet is
+   the brand accent (primary actions, focus, active states) and a single acid "signal" lime marks anything LIVE.
+   Signal lime is only ever used on dark surfaces (rail, hero, chips) where it is legible. Severity and status
+   colors (red/amber/blue/green) still carry the real information so neither accent competes with them. */
+:root,
+:root[data-theme='light'] {
+  --pp-accent: #7c4dff;
+  --pp-accent-dark: #5b2de0;
+  --pp-accent-light: #a98bff;
+  --pp-accent-tint: #efeaff;
+  --pp-accent-soft: #f8f5ff;
+
+  --pp-signal: #c8f542;
+  --pp-signal-ink: #1b2600;
+  --pp-signal-glow: rgba(200, 245, 66, 0.45);
+
+  /* The operations rail and hero panels stay dark in both themes. */
+  --pp-rail-bg: #0c0919;
+  --pp-rail-bg-2: #15102c;
+  --pp-rail-line: rgba(255, 255, 255, 0.08);
+  --pp-rail-fg: #aca5cc;
+  --pp-rail-fg-strong: #ffffff;
+  --pp-rail-hover: rgba(255, 255, 255, 0.06);
+  --pp-rail-active: rgba(124, 77, 255, 0.22);
+
+  --pp-ink: #120f1f;
+  --pp-g900: #16131f;
+  --pp-g800: #2b2740;
+  --pp-g600: #635e78;
+  --pp-g400: #938da8;
+  --pp-g300: #b6b0c9;
+  --pp-g200: #e5e1f0;
+  --pp-g150: #ece8f5;
+  --pp-g100: #f4f2fa;
+
+  /* A guaranteed-dark chip/button surface with white text (primary buttons, code blocks, toasts). Unlike
+     --pp-ink, this never inverts in dark mode - it switches to the accent purple there instead, since a
+     near-white surface would make the white text vanish. */
+  --pp-solid: #120f1f;
+  --pp-solid-fg: #ffffff;
+
+  --pp-bg: #f2f0fb;
+  --pp-surface: #ffffff;
+  --pp-surface-2: #faf8ff;
+  --pp-border: #e3def2;
+  --pp-border-strong: #cfc7e8;
+  --pp-grid-dot: rgba(91, 45, 224, 0.10);
+
+  --pp-critical: #e11d48;
+  --pp-critical-tint: #fde8ec;
+  --pp-critical-border: #f7c3cf;
+  --pp-high: #ea580c;
+  --pp-high-tint: #fdeee3;
+  --pp-high-border: #f6cfab;
+  --pp-medium: #b45309;
+  --pp-medium-tint: #fef3e0;
+  --pp-medium-border: #f2dca3;
+  --pp-low: #2563eb;
+  --pp-low-tint: #e9f0fe;
+  --pp-low-border: #bfd4fb;
+
+  --pp-green: #15803d;
+  --pp-green-tint: #e6f6ec;
+  --pp-green-border: #bfe6cd;
+  --pp-blue: #2563eb;
+  --pp-blue-tint: #e9f0fe;
+  --pp-blue-border: #bfd4fb;
+  --pp-amber: #92620a;
+  --pp-amber-tint: #fff6df;
+  --pp-amber-border: #f2d98a;
+  --pp-red: #be123c;
+  --pp-red-tint: #fde8ec;
+  --pp-red-border: #f7c3cf;
+
+  --pp-r-sm: 6px;
+  --pp-r-md: 9px;
+  --pp-r-lg: 14px;
+  --pp-r-xl: 16px;
+
+  --pp-shadow-sm: 0 1px 0 rgba(18, 15, 31, 0.04), 0 2px 6px rgba(40, 20, 100, 0.05);
+  --pp-shadow-md: 0 12px 32px rgba(40, 20, 100, 0.10);
+  --pp-shadow-pop: 0 18px 48px rgba(24, 12, 70, 0.22);
+  --pp-shadow-accent: 0 8px 20px rgba(91, 45, 224, 0.32);
+
+  --pp-font-display: 'Space Grotesk', 'Manrope', system-ui, sans-serif;
+  --pp-font-body: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --pp-font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  --pp-sidebar-w: 264px;
+  --pp-sidebar-w-collapsed: 76px;
+  --pp-topbar-h: 62px;
+}
+
+:root[data-theme='dark'] {
+  --pp-ink: #f3f1fb;
+  --pp-g900: #f3f1fb;
+  --pp-g800: #d8d4e8;
+  --pp-g600: #a39dbd;
+  --pp-g400: #7b7496;
+  --pp-g300: #5c5574;
+  --pp-g200: #312b47;
+  --pp-g150: #241f38;
+  --pp-g100: #1d1930;
+
+  --pp-bg: #090714;
+  --pp-surface: #141026;
+  --pp-surface-2: #1a1530;
+  --pp-border: #2a2447;
+  --pp-border-strong: #3a3360;
+  --pp-grid-dot: rgba(169, 139, 255, 0.09);
+  --pp-rail-bg: #06040f;
+
+  --pp-accent-tint: #241c3d;
+  --pp-accent-soft: #1c1632;
+  --pp-solid: var(--pp-accent);
+
+  --pp-critical-tint: #381322;
+  --pp-high-tint: #3a2110;
+  --pp-medium-tint: #342608;
+  --pp-low-tint: #0f2340;
+  --pp-green-tint: #0d2a1b;
+  --pp-blue-tint: #0f2340;
+  --pp-amber-tint: #2f2208;
+  --pp-red-tint: #381322;
+
+  --pp-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --pp-shadow-md: 0 10px 30px rgba(0, 0, 0, 0.4);
+  --pp-shadow-pop: 0 16px 44px rgba(0, 0, 0, 0.55);
+}

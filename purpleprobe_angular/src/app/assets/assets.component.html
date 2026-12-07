@@ -1,0 +1,96 @@
+<div class="pp-page">
+  <div class="pp-page-head">
+    <div>
+      <h1 class="pp-h1">Attack Surface</h1>
+      <p class="pp-sub">Every company, domain and endpoint the probe has mapped across all missions.</p>
+    </div>
+    <div class="head-actions">
+      <a routerLink="/assets/sync" class="pp-btn pp-btn-ghost"><pp-icon name="refresh-cw" /> Surface Sync</a>
+      <button type="button" class="pp-btn pp-btn-primary" (click)="openForm()"><pp-icon name="plus" /> Add company</button>
+    </div>
+  </div>
+
+  <div class="pp-tabs kind-tabs">
+    @for (t of tabs; track t.key) {
+      <button type="button" class="pp-tab" [class.active]="active === t.key" (click)="active = t.key">
+        <pp-icon [name]="t.icon" /> {{ t.label }} <span class="pp-chip">{{ count(t.key) }}</span>
+      </button>
+    }
+  </div>
+
+  @if (active === 'company') {
+    <div class="pp-card">
+      <div class="pp-table-wrap">
+        <table class="pp-table">
+          <thead><tr><th>Company</th><th>Asset count</th><th>Scope</th></tr></thead>
+          <tbody>
+            @for (c of companies; track c.id) {
+              <tr>
+                <td><strong>{{ c.name }}</strong></td>
+                <td class="num">{{ c.assetCount }}</td>
+                <td><div class="scope-chips">@for (s of c.scope; track s) { <span class="pp-chip pp-mono">{{ s }}</span> }</div></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  } @else {
+    <div class="pp-card">
+      <div class="pp-table-wrap">
+        <table class="pp-table">
+          <thead>
+            <tr>
+              <th>Value</th><th>Company</th><th>Status</th>
+              @if (active === 'service') { <th>Port</th> }
+              <th>Discovered</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (a of rows; track a.id) {
+              <tr>
+                <td class="pp-mono">{{ a.value }}</td>
+                <td class="pp-muted small">{{ companyName(a.companyId) }}</td>
+                <td><span class="pp-dot-status" [class]="a.tested ? 'done' : 'queued'">{{ a.tested ? 'Tested' : 'Untested' }}</span></td>
+                @if (active === 'service') { <td class="pp-muted small">{{ a.port }}/{{ a.service }}</td> }
+                <td class="pp-muted small">{{ a.discoveredAt | timeAgo }}</td>
+              </tr>
+            }
+            @empty {
+              <tr><td [attr.colspan]="active === 'service' ? 5 : 4"><pp-empty icon="network" title="No assets of this type yet" /></td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</div>
+
+@if (showForm) {
+  <pp-modal title="Add company" (close)="showForm = false">
+    <form [formGroup]="form" (ngSubmit)="submit()" class="company-form">
+      <div class="field">
+        <label class="pp-label">Name</label>
+        <input class="pp-input" type="text" [formControl]="form.controls.name" placeholder="e.g. Nimbus Retail" />
+      </div>
+      <div class="field">
+        <label class="pp-label">Scope (domains / IPs)</label>
+        <div class="scope-rows" formArrayName="scope">
+          @for (ctrl of form.controls.scope.controls; track $index) {
+            <div class="scope-row">
+              <input class="pp-input pp-mono" type="text" [formControlName]="$index" placeholder="e.g. nimbus-retail.com or 203.0.113.10" />
+              <button type="button" class="pp-btn pp-btn-ghost pp-btn-icon pp-btn-sm" (click)="removeScopeField($index)" aria-label="Remove"><pp-icon name="x" /></button>
+            </div>
+          }
+        </div>
+        <button type="button" class="pp-link add-scope" (click)="addScopeField()"><pp-icon name="plus" /> Add another</button>
+      </div>
+      <div class="actions">
+        <button type="button" class="pp-btn pp-btn-ghost" (click)="showForm = false">Cancel</button>
+        <button type="submit" class="pp-btn pp-btn-primary" [disabled]="form.invalid || creating">
+          @if (creating) { <span class="pp-spinner"></span> } Add company
+        </button>
+      </div>
+    </form>
+  </pp-modal>
+}

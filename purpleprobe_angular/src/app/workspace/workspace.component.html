@@ -1,0 +1,36 @@
+<div class="pp-page">
+  <div class="pp-page-head">
+    <div>
+      <h1 class="pp-h1">War Room</h1>
+      <p class="pp-sub">The evidence locker the agents fill, plus a scratchpad for your own notes.</p>
+    </div>
+    <button type="button" class="pp-btn pp-btn-ghost"><pp-icon name="upload" /> Upload file</button>
+  </div>
+
+  <div class="grid-2">
+    <div class="pp-card">
+      <div class="pp-card-pad card-head"><h2 class="pp-h2"><pp-icon name="folder" /> Evidence files</h2></div>
+      <div class="pp-table-wrap">
+        <table class="pp-table">
+          <thead><tr><th>Name</th><th>Task</th><th class="num">Size</th><th>Added</th></tr></thead>
+          <tbody>
+            @for (f of files; track f.id) {
+              <tr class="clickable">
+                <td class="file-cell"><pp-icon [name]="iconFor(f.kind)" /> <span class="pp-mono">{{ f.name }}</span></td>
+                <td><span class="pp-chip">{{ f.taskCode }}</span></td>
+                <td class="num pp-muted small">{{ f.size }}</td>
+                <td class="pp-muted small">{{ f.addedAt }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="pp-card pp-card-pad notes-card">
+      <h2 class="pp-h2"><pp-icon name="pencil" /> Notes</h2>
+      <textarea class="pp-textarea notes" [value]="notes" (input)="onNotesChange($any($event.target).value)" placeholder="Jot down anything worth remembering for this engagement..."></textarea>
+      <p class="pp-hint">Saved locally as you type.</p>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,28 @@
+<div class="pp-page">
+  <div class="pp-page-head">
+    <div>
+      <h1 class="pp-h1">Connectors</h1>
+      <p class="pp-sub">Model Context Protocol servers your operatives can plug into and call tools on.</p>
+    </div>
+    <button type="button" class="pp-btn pp-btn-primary"><pp-icon name="plus" /> Plug in server</button>
+  </div>
+
+  <div class="pp-card">
+    <div class="pp-table-wrap">
+      <table class="pp-table">
+        <thead><tr><th>Server</th><th>Transport</th><th>Tools</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+          @for (s of servers; track s.id) {
+            <tr>
+              <td><strong class="pp-mono">{{ s.name }}</strong></td>
+              <td><span class="pp-chip">{{ s.transport }}</span></td>
+              <td class="num">{{ s.toolCount }}</td>
+              <td><span class="pp-dot-status" [class]="s.connected ? 'running' : 'error'">{{ s.connected ? 'Connected' : 'Disconnected' }}</span></td>
+              <td><button type="button" class="pp-btn pp-btn-ghost pp-btn-sm"><pp-icon name="refresh-cw" /> Reconnect</button></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,5 @@
+.skill-list { display: flex; flex-direction: column; gap: 0.8rem; }
+.skill-row { display: flex; align-items: flex-start; gap: 1rem; }
+.skill-row .body { flex: 1; min-width: 0; }
+.skill-row .row { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.skill-row p { font-size: 0.84rem; color: var(--pp-g600); margin-top: 0.3rem; line-height: 1.55; }

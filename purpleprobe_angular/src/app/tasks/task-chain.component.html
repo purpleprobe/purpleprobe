@@ -1,0 +1,35 @@
+<div class="chain">
+  <div class="legend pp-card pp-card-pad">
+    <span class="leg-item"><span class="dot start"></span> Start</span>
+    <span class="leg-item"><span class="dot goal"></span> Goal</span>
+    <span class="leg-item"><span class="dot intent"></span> Intent</span>
+    <span class="leg-item"><span class="dot fact"></span> Fact</span>
+    <span class="leg-item"><span class="dot finding"></span> Finding</span>
+    <span class="leg-item"><span class="dot hint"></span> Hint</span>
+    <span class="sep"></span>
+    <span class="leg-item"><span class="line derives"></span> Derives</span>
+    <span class="leg-item"><span class="line output"></span> Output</span>
+  </div>
+
+  <div class="canvas-wrap">
+    <div class="canvas" [style.width.px]="width" [style.height.px]="height">
+      <svg [attr.width]="width" [attr.height]="height" class="edges">
+        @for (re of renderEdges; track re.edge.from + re.edge.to) {
+          <path [attr.d]="re.path" [class]="re.edge.kind" />
+        }
+      </svg>
+      @for (n of graph.nodes; track n.id) {
+        <div class="node" [class]="n.kind" [class.active]="n.state === 'active'" [style.left.px]="left(n)" [style.top.px]="top(n)">
+          <div class="node-head">
+            <pp-icon [name]="icon(n.kind)" />
+            <span class="kind-label">{{ n.kind }}</span>
+            @if (n.tag) { <span class="pp-chip tag">{{ n.tag }}</span> }
+          </div>
+          <p>{{ n.label }}</p>
+          @if (n.detail) { <small>{{ n.detail }}</small> }
+          @if (n.state) { <span class="pp-dot-status" [class]="n.state === 'done' ? 'done' : n.state === 'active' ? 'running' : 'queued'" [class.live]="n.state === 'active'">{{ n.state === 'done' ? 'Done' : n.state === 'active' ? 'Active' : 'Pending' }}</span> }
+        </div>
+      }
+    </div>
+  </div>
+</div>

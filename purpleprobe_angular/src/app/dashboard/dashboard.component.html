@@ -1,0 +1,125 @@
+<div class="pp-page">
+  <section class="hero">
+    <div class="hero-copy">
+      <span class="eyebrow"><i></i> Live &middot; Mission Control</span>
+      <h1 class="pp-h1">Mission Control</h1>
+      <p class="hero-sub">
+        {{ greeting }}@if (firstName) {, {{ firstName }}}. The probe has
+        <b>{{ runningTasks.length }}</b> mission{{ runningTasks.length === 1 ? '' : 's' }} in flight and
+        <b>{{ confirmedFindings.length }}</b> confirmed exposure{{ confirmedFindings.length === 1 ? '' : 's' }} on the board.
+      </p>
+      <div class="hero-actions">
+        <a routerLink="/tasks" class="pp-btn pp-btn-lg hero-cta"><pp-icon name="zap" /> Launch a mission</a>
+        <a routerLink="/findings" class="pp-btn pp-btn-lg hero-ghost">Review exposures <pp-icon name="arrow-right" /></a>
+      </div>
+    </div>
+    <div class="hero-radar" aria-hidden="true">
+      <svg viewBox="0 0 200 200">
+        <circle cx="100" cy="100" r="92" class="ring" />
+        <circle cx="100" cy="100" r="64" class="ring" />
+        <circle cx="100" cy="100" r="36" class="ring" />
+        <path d="M100 8v184M8 100h184" class="cross" />
+        <g class="sweep"><path d="M100 100 L100 8 A92 92 0 0 1 178 55 Z" /></g>
+        <circle cx="146" cy="58" r="4" class="blip" />
+        <circle cx="62" cy="128" r="3.2" class="blip b2" />
+        <circle cx="128" cy="140" r="3.6" class="blip b3" />
+        <circle cx="100" cy="100" r="3" class="core" />
+      </svg>
+    </div>
+  </section>
+
+  <div class="pp-stat-row stat-grid">
+    <pp-stat-card icon="target" label="Missions in flight" [value]="runningTasks.length + ' / ' + tasks.length" [sub]="taskBreakdown" />
+    <div class="pp-card stat">
+      <div class="head"><pp-icon name="bug" /><span>Confirmed exposures</span></div>
+      <strong class="critical">{{ confirmedFindings.length }}</strong>
+      <small class="sev-line">
+        <span class="c">Critical {{ criticalCount }}</span>
+        <span class="h">High {{ highCount }}</span>
+        <span class="m">Medium {{ mediumCount }}</span>
+        <span class="l">Low {{ lowCount }}</span>
+      </small>
+    </div>
+    <pp-stat-card icon="network" label="Surface nodes" [value]="assetCount" sub="Shared across missions" />
+    <pp-stat-card icon="activity" label="Wire captures" [value]="trafficCount" sub="Tapping live" subTone="accent" />
+    <pp-stat-card icon="cpu" label="Brain fuel" [value]="fmt(totalTokens)" [sub]="tokenSplit.label" />
+  </div>
+
+  <div class="grid-2">
+    <div class="pp-card pp-card-pad token-card">
+      <div class="card-head">
+        <h2 class="pp-h2"><pp-icon name="cpu" /> Brain fuel burn</h2>
+        <span class="pp-chip">{{ tokenSplit.label }}</span>
+      </div>
+      <strong class="total">{{ fmt(totalTokens) }}</strong>
+      <div class="bars">
+        <div class="bar-row">
+          <span class="dot input"></span><span class="bar-label">Input (uncached)</span><span class="bar-val">{{ fmt(tokenSplit.inputTokens) }}</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill input" [style.width.%]="pct(tokenSplit.inputTokens)"></div></div>
+        <div class="bar-row">
+          <span class="dot cache"></span><span class="bar-label">Cache hit</span><span class="bar-val">{{ fmt(tokenSplit.cacheTokens) }}</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill cache" [style.width.%]="pct(tokenSplit.cacheTokens)"></div></div>
+        <div class="bar-row">
+          <span class="dot output"></span><span class="bar-label">Output</span><span class="bar-val">{{ fmt(tokenSplit.outputTokens) }}</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill output" [style.width.%]="pct(tokenSplit.outputTokens)"></div></div>
+      </div>
+      <div class="cache-rate pp-chip pp-chip-accent">Cache hit rate {{ pct(tokenSplit.cacheTokens) }}%</div>
+    </div>
+
+    <div class="pp-card pp-card-pad activity-card">
+      <div class="card-head">
+        <h2 class="pp-h2"><pp-icon name="activity" /> Field radio</h2>
+        <a routerLink="/system/logs" class="pp-link">Open the Black Box <pp-icon name="arrow-right" /></a>
+      </div>
+      @if (activity.length) {
+        <ul class="activity-list">
+          @for (ev of activity; track ev.id) {
+            <li>
+              <span class="pp-chip ev-kind">{{ ev.kind.replace('_', ' ') }}</span>
+              <div class="ev-body">
+                <span class="agent">{{ ev.agent }}</span>
+                <p>{{ ev.summary }}</p>
+              </div>
+              <time>{{ ev.time | timeAgo }}</time>
+            </li>
+          }
+        </ul>
+      } @else {
+        <pp-empty icon="activity" title="Radio silence" text="Once a mission starts, tool calls and planner steps crackle in here." />
+      }
+    </div>
+  </div>
+
+  <div class="pp-card pp-card-pad findings-card">
+    <div class="card-head">
+      <h2 class="pp-h2"><pp-icon name="bug" /> Fresh exposures</h2>
+      <a routerLink="/findings" class="pp-link">All exposures <pp-icon name="arrow-right" /></a>
+    </div>
+    @if (recentFindings.length) {
+      <div class="pp-table-wrap">
+        <table class="pp-table">
+          <thead><tr><th>Severity</th><th>Exposure</th><th>Asset</th><th>Status</th><th>Time</th></tr></thead>
+          <tbody>
+            @for (f of recentFindings; track f.id) {
+              <tr class="clickable" [routerLink]="['/findings']" [queryParams]="{ highlight: f.id }">
+                <td><pp-severity [severity]="f.severity" /></td>
+                <td>
+                  <strong>{{ f.name }}</strong>
+                  <div class="pp-muted small">{{ f.summary }}</div>
+                </td>
+                <td class="pp-mono small">{{ f.asset }}</td>
+                <td><pp-status [status]="f.status" /></td>
+                <td class="pp-muted small">{{ f.time | timeAgo }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <pp-empty icon="bug" title="Nothing exposed yet" text="Exposures confirmed by a worker agent will land here." />
+    }
+  </div>
+</div>

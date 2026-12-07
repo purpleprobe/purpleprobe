@@ -1,0 +1,8 @@
+.pp-tabs { margin-bottom: 1.1rem; }
+.pp-tabs .pp-chip { margin-left: 0.3rem; }
+.list { display: flex; flex-direction: column; gap: 0.8rem; }
+.approval .row { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; flex-wrap: wrap; }
+.approval .row time { margin-left: auto; }
+.command { display: block; background: var(--pp-solid); color: var(--pp-solid-fg); padding: 0.6rem 0.8rem; border-radius: var(--pp-r-md); font-size: 0.8rem; overflow-x: auto; white-space: pre; }
+.reason { font-size: 0.84rem; margin-top: 0.5rem; }
+.actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.8rem; }

@@ -1,0 +1,31 @@
+<div class="pp-page">
+  <div class="pp-page-head">
+    <div>
+      <h1 class="pp-h1">Operatives</h1>
+      <p class="pp-sub">Built-in agent prompts and configuration, plus any custom conversational operatives.</p>
+    </div>
+    <button type="button" class="pp-btn pp-btn-primary"><pp-icon name="plus" /> Recruit operative</button>
+  </div>
+
+  <div class="agent-grid">
+    @for (a of agents; track a.id) {
+      <div class="pp-card pp-card-pad agent-card">
+        <div class="row-top">
+          <span class="icon"><pp-icon name="bot" /></span>
+          <div class="titles">
+            <strong>{{ a.name }}</strong>
+            <span class="pp-mono pp-muted small">{{ a.key }}</span>
+          </div>
+          <span class="pp-chip" [class.custom]="a.kind === 'custom'">{{ a.kind === 'builtin' ? 'Built-in' : 'Custom' }}</span>
+        </div>
+        <p>{{ a.description }}</p>
+        <div class="row-bottom">
+          <span class="pp-chip">MCP {{ a.mcpCount }}</span>
+          <span class="pp-chip">Skill {{ a.skillCount }}</span>
+          <span class="pp-chip">Tools {{ a.toolCount }}</span>
+          <pp-status class="state" [status]="a.state" [live]="a.state === 'running'" />
+        </div>
+      </div>
+    }
+  </div>
+</div>

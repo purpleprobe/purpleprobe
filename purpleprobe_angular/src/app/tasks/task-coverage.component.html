@@ -1,0 +1,28 @@
+<div class="coverage">
+  <div class="legend pp-card pp-card-pad">
+    <span class="count">In scope {{ graph.nodes.length }} &middot; Tested <strong class="ok">{{ testedCount }}</strong></span>
+    <span class="sep"></span>
+    <span class="leg-item"><span class="ring tested"></span> Tested</span>
+    <span class="leg-item"><span class="ring untested"></span> Untested</span>
+    <span class="leg-item"><span class="ring out"></span> Out of scope</span>
+  </div>
+
+  <div class="canvas-wrap">
+    <div class="canvas" [style.width.px]="width" [style.height.px]="height">
+      <svg [attr.width]="width" [attr.height]="height" class="edges">
+        @for (re of renderEdges; track re.edge.from + re.edge.to) {
+          <path [attr.d]="re.path" />
+        }
+      </svg>
+      @for (n of graph.nodes; track n.id) {
+        <div class="node" [class]="n.status" [style.left.px]="left(n)" [style.top.px]="top(n)">
+          <span class="icon"><pp-icon [name]="icon(n.kind)" /></span>
+          <div class="body">
+            <span class="kind-label">{{ n.kind.replace('_', ' ') }}</span>
+            <strong>{{ n.label }}</strong>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</div>

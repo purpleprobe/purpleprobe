@@ -1,0 +1,156 @@
+<div class="pp-page">
+  <div class="pp-page-head">
+    <div>
+      <h1 class="pp-h1">Live Wire</h1>
+      <p class="pp-sub">The global tap &middot; every HTTP exchange the agents make, as it happens.</p>
+    </div>
+    <span class="pp-chip recording"><span class="dot"></span> Recording &middot; :8788 &middot; {{ counts.all }} entries</span>
+  </div>
+
+  <div class="pp-stat-row stats">
+    <pp-stat-card icon="activity" label="Exchanges" [value]="counts.all" [sub]="rows.length === counts.all ? 'All visible' : rows.length + ' match filters'" />
+    <pp-stat-card icon="alert" label="Error rate" [value]="errorRate + '%'" [tone]="errorCount ? 'high' : ''" [sub]="counts['4xx'] + ' client \u00b7 ' + counts['5xx'] + ' server'" />
+    <pp-stat-card icon="shield" label="Flagged" [value]="counts.flagged" [tone]="counts.flagged ? 'critical' : ''" sub="Caught by a tripwire" />
+    <pp-stat-card icon="globe" label="Hosts touched" [value]="hosts.length" [sub]="size(totalBytes) + ' moved'" />
+  </div>
+
+  @if (counts.all) {
+    <div class="pp-card pulse">
+      <div class="mix">
+        <div class="mix-head">
+          <span class="pp-section-label">Status mix</span>
+          <span class="legend">
+            <i class="ok"></i>2xx {{ counts['2xx'] }}
+            <i class="redirect"></i>3xx {{ counts['3xx'] }}
+            <i class="warn"></i>4xx {{ counts['4xx'] }}
+            <i class="err"></i>5xx {{ counts['5xx'] }}
+          </span>
+        </div>
+        <div class="mix-bar" role="img" [attr.aria-label]="'2xx ' + counts['2xx'] + ', 3xx ' + counts['3xx'] + ', 4xx ' + counts['4xx'] + ', 5xx ' + counts['5xx']">
+          <span class="ok" [style.width.%]="mixPct('2xx')"></span>
+          <span class="redirect" [style.width.%]="mixPct('3xx')"></span>
+          <span class="warn" [style.width.%]="mixPct('4xx')"></span>
+          <span class="err" [style.width.%]="mixPct('5xx')"></span>
+        </div>
+      </div>
+      <div class="rate">
+        <span class="pp-section-label">Request rhythm</span>
+        <div class="spark" aria-hidden="true">
+          @for (b of spark; track $index) { <span [style.height.%]="b.height" [attr.title]="b.title"></span> }
+        </div>
+      </div>
+    </div>
+  }
+
+  <div class="toolbar">
+    <label class="search-box">
+      <pp-icon name="search" />
+      <input type="text" placeholder="Search host, path, method or status..." [(ngModel)]="search" (ngModelChange)="refresh()" />
+      @if (search) { <button type="button" class="clear" aria-label="Clear search" (click)="search = ''; refresh()"><pp-icon name="x" /></button> }
+    </label>
+
+    <div class="status-filters" role="group" aria-label="Filter by status">
+      <button type="button" class="pp-pick" [class.on]="statusFilter === 'all'" (click)="setStatus('all')">All <b>{{ counts.all }}</b></button>
+      <button type="button" class="pp-pick ok" [class.on]="statusFilter === '2xx'" (click)="setStatus('2xx')">2xx <b>{{ counts['2xx'] }}</b></button>
+      <button type="button" class="pp-pick redirect" [class.on]="statusFilter === '3xx'" (click)="setStatus('3xx')">3xx <b>{{ counts['3xx'] }}</b></button>
+      <button type="button" class="pp-pick warn" [class.on]="statusFilter === '4xx'" (click)="setStatus('4xx')">4xx <b>{{ counts['4xx'] }}</b></button>
+      <button type="button" class="pp-pick err" [class.on]="statusFilter === '5xx'" (click)="setStatus('5xx')">5xx <b>{{ counts['5xx'] }}</b></button>
+      <button type="button" class="pp-pick flag" [class.on]="statusFilter === 'flagged'" (click)="setStatus('flagged')"><pp-icon name="shield" /> Flagged <b>{{ counts.flagged }}</b></button>
+    </div>
+  </div>
+
+  <div class="toolbar sub-toolbar">
+    <div class="methods">
+      <button type="button" class="pp-pick" [class.on]="method === 'all'" (click)="setMethod('all')">All methods</button>
+      @for (m of methods; track m) {
+        <button type="button" class="pp-pick mono" [class.on]="method === m" (click)="setMethod(m)">{{ m }}</button>
+      }
+    </div>
+    <div class="right">
+      <select class="pp-select host-select" aria-label="Filter by host" [(ngModel)]="host" (ngModelChange)="refresh()">
+        <option value="all">All hosts ({{ hosts.length }})</option>
+        @for (h of hosts; track h) { <option [value]="h">{{ h }}</option> }
+      </select>
+      @if (filtersActive) { <button type="button" class="pp-btn pp-btn-ghost pp-btn-sm" (click)="clearFilters()"><pp-icon name="x" /> Reset</button> }
+    </div>
+  </div>
+
+  <div class="pp-card table-card">
+    @if (rows.length) {
+      <div class="pp-table-wrap scroller">
+        <table class="pp-table wire">
+          <thead>
+            <tr>
+              <th class="sortable" [attr.aria-sort]="ariaSort('time')"><button type="button" (click)="sortBy('time')">Time <span class="caret" [class.on]="sortKey === 'time'">{{ sortKey === 'time' && sortDir === 'asc' ? '\u25B2' : '\u25BC' }}</span></button></th>
+              <th class="sortable" [attr.aria-sort]="ariaSort('host')"><button type="button" (click)="sortBy('host')">Request <span class="caret" [class.on]="sortKey === 'host'">{{ sortKey === 'host' && sortDir === 'desc' ? '\u25BC' : '\u25B2' }}</span></button></th>
+              <th class="sortable" [attr.aria-sort]="ariaSort('status')"><button type="button" (click)="sortBy('status')">Status <span class="caret" [class.on]="sortKey === 'status'">{{ sortKey === 'status' && sortDir === 'asc' ? '\u25B2' : '\u25BC' }}</span></button></th>
+              <th>Type</th>
+              <th class="sortable num" [attr.aria-sort]="ariaSort('size')"><button type="button" (click)="sortBy('size')">Size <span class="caret" [class.on]="sortKey === 'size'">{{ sortKey === 'size' && sortDir === 'asc' ? '\u25B2' : '\u25BC' }}</span></button></th>
+              <th class="chev"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (t of rows.slice(0, limit); track t.id) {
+              <tr class="row" [class]="statusClass(t.status)" [class.flagged]="t.flagged" [class.open]="expandedId === t.id" (click)="toggle(t.id)">
+                <td class="when">
+                  <span class="abs pp-mono">{{ t.time | date: 'HH:mm:ss' }}</span>
+                  <span class="rel">{{ t.time | timeAgo }}</span>
+                </td>
+                <td class="req-cell">
+                  <div class="req">
+                    <span class="pp-chip method" [class]="t.method">{{ t.method }}</span>
+                    <span class="target">
+                      <span class="host pp-mono">{{ t.host }}</span>
+                      <span class="path pp-mono"><b>{{ parts(t.url).path }}</b><em>{{ parts(t.url).query }}</em></span>
+                    </span>
+                    @if (t.flagged) { <span class="flag-badge" title="Flagged by a tripwire"><pp-icon name="shield" /> Flagged</span> }
+                  </div>
+                </td>
+                <td>
+                  <span class="status-pill" [class]="statusClass(t.status)"><b>{{ t.status }}</b> <span>{{ statusText(t.status) }}</span></span>
+                </td>
+                <td><span class="type pp-mono">{{ shortType(t.contentType) }}</span></td>
+                <td class="num size">
+                  <span class="size-val">{{ size(t.sizeBytes) }}</span>
+                  <span class="size-bar"><i [style.width.%]="sizePct(t.sizeBytes)"></i></span>
+                </td>
+                <td class="chev"><pp-icon name="chevron-down" /></td>
+              </tr>
+              @if (expandedId === t.id) {
+                <tr class="detail">
+                  <td colspan="6">
+                    <div class="detail-grid">
+                      <div class="url-box pp-mono">{{ fullUrl(t) }}</div>
+                      <dl>
+                        <div><dt>Method</dt><dd>{{ t.method }}</dd></div>
+                        <div><dt>Status</dt><dd>{{ t.status }} {{ statusText(t.status) }}</dd></div>
+                        <div><dt>Content type</dt><dd class="pp-mono">{{ t.contentType || 'unknown' }}</dd></div>
+                        <div><dt>Payload</dt><dd>{{ size(t.sizeBytes) }}</dd></div>
+                        <div><dt>Captured</dt><dd>{{ t.time | date: 'MMM d, y, HH:mm:ss' }}</dd></div>
+                      </dl>
+                      <div class="actions">
+                        <button type="button" class="pp-btn pp-btn-ghost pp-btn-sm" (click)="copyUrl(t); $event.stopPropagation()"><pp-icon name="copy" /> Copy URL</button>
+                        <button type="button" class="pp-btn pp-btn-ghost pp-btn-sm" (click)="copyCurl(t); $event.stopPropagation()"><pp-icon name="terminal" /> Copy as cURL</button>
+                        <button type="button" class="pp-btn pp-btn-soft pp-btn-sm" (click)="filterToHost(t.host); $event.stopPropagation()"><pp-icon name="filter" /> Only {{ t.host }}</button>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="foot">
+        <span class="pp-muted">Showing {{ rows.length < limit ? rows.length : limit }} of {{ rows.length }}{{ filtersActive ? ' (filtered from ' + counts.all + ')' : '' }}</span>
+        @if (remaining > 0) { <button type="button" class="pp-btn pp-btn-soft pp-btn-sm" (click)="showMore()">Show {{ remaining < 100 ? remaining : 100 }} more</button> }
+      </div>
+    } @else if (counts.all) {
+      <pp-empty icon="filter" title="Nothing matches these filters" text="Loosen the search or reset the status, method and host filters.">
+        <button type="button" class="pp-btn pp-btn-ghost" (click)="clearFilters()">Reset filters</button>
+      </pp-empty>
+    } @else {
+      <pp-empty icon="activity" title="The wire is quiet" text="Once an agent sends its first request through the recording proxy, every exchange shows up here." />
+    }
+  </div>
+</div>

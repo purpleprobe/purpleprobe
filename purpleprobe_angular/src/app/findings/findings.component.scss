@@ -1,0 +1,19 @@
+.stat-grid { margin-bottom: 1.1rem; }
+.stat {
+  padding: 0.9rem 1rem; text-align: left; cursor: pointer; border: 1px solid var(--pp-border); transition: border-color 0.12s ease, box-shadow 0.12s ease;
+  display: flex; flex-direction: column; gap: 0.25rem;
+  &:hover { border-color: var(--pp-g400); }
+  &.on { border-color: var(--pp-ink); box-shadow: 0 0 0 1px var(--pp-ink); }
+  strong { font-size: 1.4rem; font-weight: 800; }
+  &.critical strong { color: var(--pp-critical); }
+  &.high strong { color: var(--pp-high); }
+  &.medium strong { color: var(--pp-medium); }
+  &.low strong { color: var(--pp-low); }
+}
+
+.toolbar { display: flex; margin-bottom: 1rem; }
+.search-box { display: flex; align-items: center; gap: 0.5rem; width: min(360px, 100%); padding: 0 0.8rem; height: 38px; border-radius: var(--pp-r-md); border: 1.5px solid var(--pp-border-strong); color: var(--pp-g400); background: var(--pp-surface);
+  input { flex: 1; border: 0; background: none; outline: none; font-size: 0.86rem; color: var(--pp-ink); } }
+
+tr.hl { background: var(--pp-accent-tint); }
+.pp-table td div.pp-muted { margin-top: 0.15rem; max-width: 360px; }

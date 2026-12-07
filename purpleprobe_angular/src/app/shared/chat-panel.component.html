@@ -1,0 +1,73 @@
+<div class="chat-panel">
+  <aside class="conv-list">
+    <div class="list-head">
+      <span class="pp-section-label">Conversations</span>
+      <span class="pp-muted small">{{ conversations.length }} total</span>
+    </div>
+    <div class="list-scroll">
+      @if (mainConversations.length) {
+        <p class="group-label"><pp-icon name="user" /> Main agent</p>
+        @for (c of mainConversations; track c.id) {
+          <button type="button" class="conv" [class.active]="c.id === activeId" (click)="select(c)">
+            <span class="title">{{ c.title }}</span>
+            <span class="meta"><pp-status [status]="c.state" [live]="c.state === 'running'" />&nbsp;&middot;&nbsp;{{ c.lastTime | timeAgo }}</span>
+          </button>
+        }
+      }
+      @if (plannerConversations.length) {
+        <p class="group-label"><pp-icon name="cpu" /> Planner</p>
+        @for (c of plannerConversations; track c.id) {
+          <button type="button" class="conv" [class.active]="c.id === activeId" (click)="select(c)">
+            <span class="title">{{ c.title }}</span>
+            <span class="meta"><pp-status [status]="c.state" [live]="c.state === 'running'" />&nbsp;&middot;&nbsp;{{ c.lastTime | timeAgo }}</span>
+          </button>
+        }
+      }
+      @if (workerConversations.length) {
+        <p class="group-label"><pp-icon name="bot" /> Workers</p>
+        @for (c of workerConversations; track c.id) {
+          <button type="button" class="conv" [class.active]="c.id === activeId" (click)="select(c)">
+            <span class="title">{{ c.title }}</span>
+            <span class="meta"><pp-status [status]="c.state" [live]="c.state === 'running'" />&nbsp;&middot;&nbsp;{{ c.lastTime | timeAgo }}</span>
+          </button>
+        }
+      }
+      @if (!conversations.length) {
+        <pp-empty icon="chat" title="No conversations" text="Agent threads will appear here once a task starts." />
+      }
+    </div>
+  </aside>
+
+  <section class="thread">
+    @if (active) {
+      <header class="thread-head">
+        <div>
+          <strong>{{ active.title }}</strong>
+          <span class="pp-muted small">{{ active.agentName }}</span>
+        </div>
+        <span class="pp-chip">{{ fmtTokens(active.tokensIn) }} in &middot; {{ fmtTokens(active.tokensCache) }} cache &middot; {{ fmtTokens(active.tokensOut) }} out</span>
+      </header>
+      <div class="thread-body">
+        @for (m of messages; track m.id) {
+          <div class="msg" [class]="m.role">
+            @if (m.role === 'tool') {
+              <div class="tool-call"><pp-icon name="terminal" /> <code>{{ m.toolName }}</code><span>{{ m.content }}</span></div>
+            } @else {
+              <div class="bubble">{{ m.content }}</div>
+            }
+            <time>{{ m.time | timeAgo }}</time>
+          </div>
+        }
+        @empty {
+          <pp-empty icon="chat" title="Nothing here yet" text="Send the agent a message to steer this task." />
+        }
+      </div>
+      <form class="composer" (ngSubmit)="send()">
+        <input class="pp-input" type="text" [(ngModel)]="draft" name="draft" placeholder="Message the agent, cite records with @..." [disabled]="sending" />
+        <button type="submit" class="pp-btn pp-btn-primary pp-btn-icon" [disabled]="sending || !draft.trim()" aria-label="Send"><pp-icon name="send" /></button>
+      </form>
+    } @else {
+      <pp-empty icon="chat" title="Pick a conversation" text="Select a thread on the left to read it." />
+    }
+  </section>
+</div>

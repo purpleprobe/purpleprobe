@@ -1,0 +1,29 @@
+<div class="pp-page">
+  <div class="pp-page-head">
+    <div>
+      <h1 class="pp-h1">Arsenal</h1>
+      <p class="pp-sub">Every command a worker can fire, including the ones that need a Go / No-Go.</p>
+    </div>
+  </div>
+
+  <div class="pp-card">
+    <div class="pp-table-wrap">
+      <table class="pp-table">
+        <thead><tr><th>Tool</th><th>Category</th><th>Description</th><th>Risk</th><th class="num">Calls today</th></tr></thead>
+        <tbody>
+          @for (t of tools; track t.id) {
+            <tr>
+              <td><strong class="pp-mono">{{ t.name }}</strong></td>
+              <td><span class="pp-chip">{{ t.category }}</span></td>
+              <td class="pp-muted small">{{ t.description }}</td>
+              <td>
+                @if (t.dangerous) { <span class="pp-sev pp-sev-high">Needs approval</span> } @else { <span class="pp-muted small">Auto-run</span> }
+              </td>
+              <td class="num">{{ t.callsToday }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

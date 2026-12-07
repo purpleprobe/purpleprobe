@@ -1,0 +1,16 @@
+.section { margin-bottom: 1.1rem; }
+.section h2 { margin-bottom: 0.3rem; }
+.section > p.pp-muted { font-size: 0.86rem; margin-bottom: 1rem; }
+.theme-picks { display: flex; gap: 0.6rem; }
+.pick { display: flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1.1rem; border-radius: var(--pp-r-md); border: 1.5px solid var(--pp-border-strong); background: var(--pp-surface); cursor: pointer; font-weight: 600; font-size: 0.86rem; }
+.pick.on { border-color: var(--pp-ink); background: var(--pp-g100); }
+.field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.edit-actions { display: flex; justify-content: flex-end; margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid var(--pp-border); }
+
+.plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.9rem; margin-top: 0.3rem; }
+.plan { display: flex; flex-direction: column; gap: 0.4rem; padding: 1rem; border: 1.5px solid var(--pp-border); border-radius: var(--pp-r-lg); }
+.plan.current { border-color: var(--pp-accent); box-shadow: 0 0 0 1px var(--pp-accent); }
+.plan strong { font-size: 0.95rem; }
+.plan .price { font-size: 1.5rem; font-weight: 800; }
+.plan .price small { font-size: 0.8rem; font-weight: 500; color: var(--pp-g400); }
+.plan .pp-btn { margin-top: 0.5rem; }

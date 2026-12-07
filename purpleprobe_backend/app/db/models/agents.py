@@ -1,0 +1,87 @@
+"""Agents, LLM profiles, MCP servers, skills and tools - the "System" section of the Angular app.
+Tool is a shared catalog (same tools for everyone); ToolRun records one execution against one task and
+is what Tool.callsToday is computed from. Everything else here is org-scoped.
+"""
+from datetime import datetime
+
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db.base import Base
+from app.db.models.mixins import IdMixin, OrgScopedMixin, TimestampMixin
+
+
+class Agent(IdMixin, OrgScopedMixin, TimestampMixin, Base):
+    __tablename__ = "agents"
+
+    key: Mapped[str] = mapped_column(String(40), nullable=False)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    kind: Mapped[str] = mapped_column(String(10), nullable=False, default="builtin")  # builtin|custom
+    description: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    mcp_ids: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    skill_ids: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    tool_ids: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    state: Mapped[str] = mapped_column(String(10), nullable=False, default="idle")
+
+
+class LlmProfile(IdMixin, OrgScopedMixin, TimestampMixin, Base):
+    __tablename__ = "llm_profiles"
+
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    vendor: Mapped[str] = mapped_column(String(40), nullable=False)  # Anthropic|OpenAI|DeepSeek|Local
+    model: Mapped[str] = mapped_column(String(160), nullable=False)
+    base_url: Mapped[str] = mapped_column(String(255), nullable=False, default="")
+    # Encrypted with app.core.crypto.encrypt_secret; never serialised - see schemas.llm.LlmProfileOut.key_masked.
+    encrypted_api_key: Mapped[str | None] = mapped_column(Text, nullable=True)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    favorite: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    rps: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    rpm: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    context_window_k: Mapped[int] = mapped_column(Integer, nullable=False, default=128)
+    thinking: Mapped[str] = mapped_column(String(10), nullable=False, default="off")  # off|low|medium|high
+
+
+class McpServer(IdMixin, OrgScopedMixin, TimestampMixin, Base):
+    __tablename__ = "mcp_servers"
+
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    transport: Mapped[str] = mapped_column(String(10), nullable=False)  # stdio|http|sse
+    tool_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    connected: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+
+
+class Skill(IdMixin, OrgScopedMixin, TimestampMixin, Base):
+    __tablename__ = "skills"
+
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    used_by: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class Tool(IdMixin, TimestampMixin, Base):
+    """Global catalog - not org-scoped. Seeded once; see app/db/seed.py."""
+
+    __tablename__ = "tools"
+
+    name: Mapped[str] = mapped_column(String(80), nullable=False, unique=True)
+    category: Mapped[str] = mapped_column(String(40), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    dangerous: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # Maps to an executable the sandbox runner knows how to invoke (app/engine/tools/registry.py).
+    # None for tools that aren't wired to real execution yet (see README, "What's stubbed for v1").
+    runner: Mapped[str | None] = mapped_column(String(40), nullable=True)
+
+
+class ToolRun(IdMixin, OrgScopedMixin, TimestampMixin, Base):
+    __tablename__ = "tool_runs"
+
+    tool_id: Mapped[str] = mapped_column(String(36), ForeignKey("tools.id", ondelete="CASCADE"), nullable=False, index=True)
+    task_id: Mapped[str] = mapped_column(String(36), ForeignKey("tasks.id", ondelete="CASCADE"), nullable=False, index=True)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="running")  # running|done|failed
+    command: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    output: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    tool: Mapped["Tool"] = relationship()

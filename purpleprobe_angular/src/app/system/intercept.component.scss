@@ -1,0 +1,8 @@
+.pattern { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
+.pp-chip.policy.ask { background: var(--pp-amber-tint); color: var(--pp-amber); border-color: var(--pp-amber-border); }
+.pp-chip.policy.deny { background: var(--pp-critical-tint); color: var(--pp-critical); border-color: var(--pp-critical-border); }
+.pp-chip.policy.allow { background: var(--pp-green-tint); color: var(--pp-green); border-color: var(--pp-green-border); }
+
+.rule-form { display: flex; flex-direction: column; gap: 0.9rem; }
+.rule-form .row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+.actions { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 0.4rem; }

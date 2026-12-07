@@ -1,0 +1,11 @@
+.head-actions { display: flex; gap: 0.6rem; }
+.kind-tabs { margin-bottom: 1.1rem; }
+.kind-tabs .pp-chip { margin-left: 0.1rem; }
+.scope-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+
+.company-form { display: flex; flex-direction: column; gap: 1rem; }
+.scope-rows { display: flex; flex-direction: column; gap: 0.5rem; }
+.scope-row { display: flex; gap: 0.5rem; align-items: center; }
+.scope-row input { flex: 1; }
+.add-scope { margin-top: 0.6rem; }
+.company-form .actions { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 0.4rem; }

@@ -1,0 +1,74 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: purpleprobe
+      POSTGRES_PASSWORD: purpleprobe
+      POSTGRES_DB: purpleprobe
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U purpleprobe"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "5432:5432"
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "6379:6379"
+
+  toolbox:
+    build:
+      context: .
+      dockerfile: Dockerfile.toolbox
+    image: purpleprobe-toolbox:latest
+    # Never runs standalone - this service only exists so `docker compose build` produces the image
+    # the worker's sandbox launches per tool run. See app/engine/tools/sandbox.py.
+    entrypoint: ["true"]
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://purpleprobe:purpleprobe@postgres:5432/purpleprobe
+      REDIS_URL: redis://redis:6379/0
+      USE_BACKGROUND_QUEUE: "true"
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    ports:
+      - "8787:8787"
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://purpleprobe:purpleprobe@postgres:5432/purpleprobe
+      REDIS_URL: redis://redis:6379/0
+      USE_BACKGROUND_QUEUE: "true"
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      toolbox: { condition: service_started }
+    volumes:
+      # Lets the worker launch sibling sandbox containers on the HOST's Docker daemon (not the API
+      # container - see Dockerfile.worker). This grants effective root on the host to whatever runs in
+      # this container; it's the standard "Docker-outside-of-Docker" tradeoff. Acceptable for a
+      # single-host deployment you control; for multi-host/production hardening, replace this with a
+      # dedicated remote Docker/Kubernetes Job API instead of the local socket.
+      - /var/run/docker.sock:/var/run/docker.sock
+
+volumes:
+  pgdata:

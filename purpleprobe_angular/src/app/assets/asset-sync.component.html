@@ -1,0 +1,34 @@
+<div class="pp-page pp-page-narrow">
+  <div class="pp-page-head">
+    <div>
+      <h1 class="pp-h1">Surface Sync</h1>
+      <p class="pp-sub">Keeps the attack-surface map fresh as recon agents uncover new subdomains, ports and services.</p>
+    </div>
+    <button type="button" class="pp-btn pp-btn-primary" [disabled]="syncing" (click)="syncNow()">
+      @if (syncing) { <span class="pp-spinner"></span> } <pp-icon name="refresh-cw" /> Sync now
+    </button>
+  </div>
+
+  <div class="pp-card pp-card-pad status-card">
+    <span class="pp-dot-status running live">Recon Bot is watching for new assets</span>
+    <p class="pp-muted">Every discovered subdomain, open port or exposed endpoint is deduplicated against the existing inventory before it's added.</p>
+  </div>
+
+  <h2 class="pp-h2 recent-head">Recently added</h2>
+  <div class="pp-card">
+    <div class="pp-table-wrap">
+      <table class="pp-table">
+        <thead><tr><th>Kind</th><th>Value</th><th>Discovered</th></tr></thead>
+        <tbody>
+          @for (a of recent; track a.id) {
+            <tr>
+              <td><span class="pp-chip">{{ a.kind.replace('_', ' ') }}</span></td>
+              <td class="pp-mono">{{ a.value }}</td>
+              <td class="pp-muted small">{{ a.discoveredAt | timeAgo }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

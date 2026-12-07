@@ -1,0 +1,39 @@
+<div class="pp-page pp-page-narrow">
+  <div class="pp-page-head">
+    <div>
+      <h1 class="pp-h1">Go / No-Go</h1>
+      <p class="pp-sub">Commands that tripped a wire and need your call before they run, across every mission.</p>
+    </div>
+  </div>
+
+  <div class="pp-tabs">
+    <button type="button" class="pp-tab" [class.active]="filter === 'pending'" (click)="filter = 'pending'">Pending <span class="pp-chip">{{ count('pending') }}</span></button>
+    <button type="button" class="pp-tab" [class.active]="filter === 'approved'" (click)="filter = 'approved'">Approved <span class="pp-chip">{{ count('approved') }}</span></button>
+    <button type="button" class="pp-tab" [class.active]="filter === 'denied'" (click)="filter = 'denied'">Denied <span class="pp-chip">{{ count('denied') }}</span></button>
+    <button type="button" class="pp-tab" [class.active]="filter === 'all'" (click)="filter = 'all'">All <span class="pp-chip">{{ count('all') }}</span></button>
+  </div>
+
+  <div class="list">
+    @for (a of filtered; track a.id) {
+      <div class="pp-card pp-card-pad approval">
+        <div class="row">
+          <pp-status [status]="a.status" />
+          <span class="pp-chip">{{ a.agent }}</span>
+          <span class="pp-chip pp-mono">{{ a.taskCode }}</span>
+          <time class="pp-muted small">{{ a.time | timeAgo }}</time>
+        </div>
+        <code class="command pp-mono">{{ a.command }}</code>
+        <p class="pp-muted reason">{{ a.reason }}</p>
+        @if (a.status === 'pending') {
+          <div class="actions">
+            <button type="button" class="pp-btn pp-btn-danger pp-btn-sm" (click)="resolve(a.id, false)"><pp-icon name="ban" /> Deny</button>
+            <button type="button" class="pp-btn pp-btn-primary pp-btn-sm" (click)="resolve(a.id, true)"><pp-icon name="check" /> Approve</button>
+          </div>
+        }
+      </div>
+    }
+    @empty {
+      <pp-empty icon="clipboard-check" title="Nothing here" text="There's nothing in this filter right now." />
+    }
+  </div>
+</div>

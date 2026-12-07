@@ -1,0 +1,56 @@
+<div class="pp-page">
+  <div class="pp-page-head">
+    <div>
+      <h1 class="pp-h1">Exposures</h1>
+      <p class="pp-sub">Every weakness the probe has proven, aggregated across all missions.</p>
+    </div>
+    <button type="button" class="pp-btn pp-btn-ghost"><pp-icon name="download" /> Export</button>
+  </div>
+
+  <div class="pp-stat-row stat-grid">
+    <button type="button" class="pp-card stat" [class.on]="severityFilter === 'all'" (click)="setFilter('all')">
+      <span class="pp-muted small">Total findings</span><strong>{{ count('all') }}</strong>
+    </button>
+    @for (s of severities; track s) {
+      <button type="button" class="pp-card stat" [class]="s" [class.on]="severityFilter === s" (click)="setFilter(s)">
+        <span class="pp-muted small">{{ s | titlecase }}</span><strong>{{ count(s) }}</strong>
+      </button>
+    }
+  </div>
+
+  <div class="toolbar">
+    <label class="search-box">
+      <pp-icon name="search" />
+      <input type="text" placeholder="Search finding, asset or type..." [(ngModel)]="search" />
+    </label>
+  </div>
+
+  <div class="pp-card">
+    <div class="pp-table-wrap">
+      <table class="pp-table">
+        <thead>
+          <tr><th>Severity</th><th>Finding</th><th>Asset</th><th>Status</th><th>Task</th><th>Evidence</th><th>Time</th></tr>
+        </thead>
+        <tbody>
+          @for (f of filtered; track f.id) {
+            <tr class="clickable" [class.hl]="f.id === highlightId" [routerLink]="['/tasks', f.taskId]" [queryParams]="{ tab: 'overview' }">
+              <td><pp-severity [severity]="f.severity" /></td>
+              <td>
+                <strong>{{ f.name }}</strong>
+                <div class="pp-muted small">{{ f.summary }}</div>
+              </td>
+              <td class="pp-mono small">{{ f.asset }}</td>
+              <td><pp-status [status]="f.status" /></td>
+              <td><span class="pp-chip">{{ f.taskCode }}</span></td>
+              <td class="pp-muted small">{{ f.evidenceCount }} item{{ f.evidenceCount === 1 ? '' : 's' }}</td>
+              <td class="pp-muted small">{{ f.time | timeAgo }}</td>
+            </tr>
+          }
+          @empty {
+            <tr><td colspan="7"><pp-empty icon="bug" title="No findings match" text="Try a different severity or search term." /></td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

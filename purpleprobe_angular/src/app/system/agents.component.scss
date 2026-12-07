@@ -1,0 +1,10 @@
+.agent-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; }
+.agent-card { display: flex; flex-direction: column; gap: 0.7rem; }
+.row-top { display: flex; align-items: center; gap: 0.7rem; }
+.icon { width: 36px; height: 36px; border-radius: 10px; background: var(--pp-accent-tint); color: var(--pp-accent-dark); display: grid; place-items: center; flex: none; }
+.titles { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.titles strong { font-size: 0.92rem; }
+.pp-chip.custom { background: var(--pp-accent-tint); color: var(--pp-accent-dark); border-color: var(--pp-g150); }
+p { font-size: 0.84rem; color: var(--pp-g600); line-height: 1.55; }
+.row-bottom { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; padding-top: 0.5rem; border-top: 1px solid var(--pp-border); }
+.row-bottom .state { margin-left: auto; }

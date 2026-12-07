@@ -1,0 +1,133 @@
+<div class="pp-page task-page">
+  @if (task) {
+    <div class="head">
+      <a routerLink="/tasks" class="back-btn" aria-label="Back to tasks"><pp-icon name="chevron-left" /></a>
+      <div class="head-main">
+        <div class="title-row">
+          <h1>{{ task.title }}</h1>
+          <span class="pp-chip pp-mono">{{ task.code }}</span>
+          <span class="pp-chip pp-chip-accent">{{ task.llmProfile }}</span>
+          <pp-status [status]="task.status" [live]="task.status === 'running'" />
+        </div>
+        <p class="pp-sub">{{ task.goal }}</p>
+      </div>
+      <button type="button" class="pp-btn pp-btn-ghost">
+        <pp-icon [name]="task.status === 'running' ? 'pause' : 'play'" /> {{ task.status === 'running' ? 'Pause' : 'Resume' }}
+      </button>
+    </div>
+
+    <nav class="pp-tabs task-tabs">
+      @for (t of tabs; track t.key) {
+        <button type="button" class="pp-tab" [class.active]="tab === t.key" (click)="setTab(t.key)">
+          <pp-icon [name]="t.icon" /> {{ t.label }}
+          @if (t.key === 'approvals' && pendingApprovals) { <span class="pp-chip">{{ pendingApprovals }}</span> }
+        </button>
+      }
+    </nav>
+
+    <div class="tab-body">
+      @switch (tab) {
+        @case ('chat') {
+          <pp-chat-panel [taskId]="taskId" />
+        }
+        @case ('overview') {
+          <div class="overview-grid">
+            <div class="pp-stat-row">
+              <pp-stat-card icon="target" label="Goal progress" [value]="task.progress.done + ' / ' + task.progress.total" />
+              <pp-stat-card icon="bug" label="Findings" [value]="severitySum()" tone="critical" />
+              <pp-stat-card icon="cpu" label="Tokens" [value]="(task.tokensIn + task.tokensOut + task.tokensCache)" />
+              <pp-stat-card icon="clock" label="Started" [value]="(task.startedAt | timeAgo)" />
+            </div>
+            <div class="pp-card pp-card-pad">
+              <h2 class="pp-h2">Findings so far</h2>
+              @if (findings.length) {
+                <ul class="finding-list">
+                  @for (f of findings; track f.id) {
+                    <li>
+                      <pp-severity [severity]="f.severity" />
+                      <div class="body"><strong>{{ f.name }}</strong><p class="pp-muted">{{ f.summary }}</p></div>
+                      <pp-status [status]="f.status" />
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <pp-empty icon="bug" title="No findings yet" text="This task hasn't confirmed anything yet." />
+              }
+            </div>
+          </div>
+        }
+        @case ('chain') {
+          <pp-task-chain [taskId]="taskId" />
+        }
+        @case ('discover') {
+          <pp-discover-list [taskId]="taskId" />
+        }
+        @case ('assets') {
+          <div class="pp-card">
+            <div class="pp-table-wrap">
+              <table class="pp-table">
+                <thead><tr><th>Kind</th><th>Value</th><th>Status</th><th>Discovered</th></tr></thead>
+                <tbody>
+                  @for (a of assets; track a.id) {
+                    <tr>
+                      <td><span class="pp-chip">{{ a.kind.replace('_', ' ') }}</span></td>
+                      <td class="pp-mono">{{ a.value }}</td>
+                      <td><span class="pp-dot-status" [class]="a.tested ? 'done' : 'queued'">{{ a.tested ? 'Tested' : 'Untested' }}</span></td>
+                      <td class="pp-muted small">{{ a.discoveredAt | timeAgo }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        }
+        @case ('coverage') {
+          <pp-task-coverage [taskId]="taskId" />
+        }
+        @case ('approvals') {
+          @if (approvals.length) {
+            <ul class="approval-list">
+              @for (a of approvals; track a.id) {
+                <li class="pp-card pp-card-pad">
+                  <div class="row">
+                    <pp-status [status]="a.status" />
+                    <span class="pp-chip">{{ a.agent }}</span>
+                    <time class="pp-muted small">{{ a.time | timeAgo }}</time>
+                  </div>
+                  <code class="command pp-mono">{{ a.command }}</code>
+                  <p class="pp-muted reason">{{ a.reason }}</p>
+                  @if (a.status === 'pending') {
+                    <div class="actions">
+                      <button type="button" class="pp-btn pp-btn-danger pp-btn-sm" (click)="resolve(a.id, false)"><pp-icon name="ban" /> Deny</button>
+                      <button type="button" class="pp-btn pp-btn-primary pp-btn-sm" (click)="resolve(a.id, true)"><pp-icon name="check" /> Approve</button>
+                    </div>
+                  }
+                </li>
+              }
+            </ul>
+          } @else {
+            <pp-empty icon="shield" title="Nothing waiting on you" text="Commands that match an intercept rule will show up here for approval." />
+          }
+        }
+        @case ('report') {
+          <div class="pp-card pp-card-pad report">
+            <h2 class="pp-h2">{{ task.title }}</h2>
+            <p class="pp-muted">Target: <span class="pp-mono">{{ task.target }}</span> &middot; Generated {{ task.lastActivityAt | timeAgo }}</p>
+            <h3>Summary</h3>
+            <p>{{ task.goal }} So far {{ task.progress.done }} of {{ task.progress.total }} goals are met, with {{ severitySum() }} finding{{ severitySum() === 1 ? '' : 's' }} recorded.</p>
+            <h3>Findings</h3>
+            @for (f of findings; track f.id) {
+              <div class="report-finding">
+                <pp-severity [severity]="f.severity" /> <strong>{{ f.name }}</strong>
+                <p class="pp-muted">{{ f.summary }}</p>
+              </div>
+            }
+            <button type="button" class="pp-btn pp-btn-primary export"><pp-icon name="download" /> Export PDF</button>
+          </div>
+        }
+      }
+    </div>
+  } @else if (notFound) {
+    <pp-empty icon="target" title="Task not found" text="It may have been deleted." ctaLabel="Back to tasks" ctaLink="/tasks" />
+  }
+</div>

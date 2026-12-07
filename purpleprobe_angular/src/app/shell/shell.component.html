@@ -1,0 +1,91 @@
+<div class="shell" [class.collapsed]="collapsed">
+  <aside class="sidebar" [class.open]="drawerOpen" aria-label="Main navigation">
+    <div class="side-head">
+      <a routerLink="/dashboard" class="brand" aria-label="PurpleProbe home">
+        <pp-logo [iconSize]="28" [fontSize]="17" [light]="true" />
+      </a>
+      <button type="button" class="icon-btn drawer-close" aria-label="Close menu" (click)="drawerOpen = false"><pp-icon name="x" /></button>
+    </div>
+
+    <a routerLink="/tasks" class="probe-card" [class.idle]="counts.tasksRunning === 0" [attr.title]="collapsed ? 'Probe status' : null">
+      <span class="radar" aria-hidden="true"><i></i></span>
+      <span class="pc-text label">
+        <strong>{{ counts.tasksRunning > 0 ? 'Probe hunting' : 'Probe standing by' }}</strong>
+        <small>{{ counts.tasksRunning }} mission{{ counts.tasksRunning === 1 ? '' : 's' }} in flight</small>
+      </span>
+    </a>
+
+    <nav class="nav">
+      @for (group of navGroups; track group.label) {
+        <p class="nav-section"><span>{{ group.label }}</span></p>
+        @for (item of group.items; track item.path) {
+          <a [routerLink]="item.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: item.path === '/dashboard' || item.path === '/assets' }" class="nav-item" [attr.title]="collapsed ? item.label : item.hint">
+            <pp-icon [name]="item.icon" />
+            <span class="label">{{ item.label }}</span>
+            @if (badgeFor(item.badgeKey) > 0) { <span class="badge">{{ badgeFor(item.badgeKey) }}</span> }
+          </a>
+        }
+      }
+    </nav>
+
+    <div class="side-foot">
+      @if (auth.operator$ | async; as operator) {
+        <div class="user-chip">
+          <pp-avatar [seed]="operator.avatarSeed" [name]="operator.name" [size]="32" />
+          <span class="who"><strong>{{ operator.name }}</strong><small>{{ operator.role | titlecase }}</small></span>
+        </div>
+      }
+      <button type="button" class="collapse-btn" (click)="toggleCollapse()" [attr.aria-label]="collapsed ? 'Expand sidebar' : 'Collapse sidebar'">
+        <pp-icon [name]="collapsed ? 'maximize' : 'minimize'" />
+        <span class="label">Fold rail</span>
+      </button>
+    </div>
+  </aside>
+
+  @if (drawerOpen) { <button type="button" class="scrim" aria-label="Close menu" (click)="drawerOpen = false"></button> }
+
+  <div class="main-col">
+    <header class="topbar">
+      <button type="button" class="icon-btn hamburger" aria-label="Open menu" (click)="drawerOpen = true"><pp-icon name="menu" /></button>
+      <div class="crumb" aria-label="Current section">
+        <span class="grp">{{ crumb.group }}</span>
+        <span class="sep">/</span>
+        <strong>{{ crumb.label }}</strong>
+      </div>
+      <label class="search">
+        <pp-icon name="search" />
+        <input id="pp-search" type="text" placeholder="Jump to a mission, exposure or host..." />
+        <span class="pp-kbd">&#8984; K</span>
+      </label>
+
+      <div class="topbar-right">
+        <a routerLink="/tasks" class="live-chip" [class.idle]="counts.tasksRunning === 0">
+          <i></i>{{ counts.tasksRunning > 0 ? counts.tasksRunning + ' live' : 'Standing by' }}
+        </a>
+        <a routerLink="/system/settings" class="icon-btn" aria-label="Control Panel"><pp-icon name="sliders" /></a>
+        <button type="button" class="icon-btn" aria-label="Toggle theme" (click)="theme.toggle()">
+          <pp-icon [name]="(theme.theme$ | async) === 'dark' ? 'sun' : 'moon'" />
+        </button>
+        <div class="dd-menu">
+          <button type="button" class="avatar-btn" aria-label="Account menu" [attr.aria-expanded]="menuOpen" (click)="toggleMenu()">
+            @if (auth.operator$ | async; as operator) { <pp-avatar [seed]="operator.avatarSeed" [name]="operator.name" [size]="32" /> }
+          </button>
+          @if (menuOpen) {
+            <div class="panel menu-panel">
+              @if (auth.operator$ | async; as operator) {
+                <div class="who">
+                  <strong>{{ operator.name }}</strong>
+                  <span>{{ operator.email }}</span>
+                </div>
+              }
+              <a routerLink="/system/settings" class="menu-item"><pp-icon name="sliders" /> Control Panel</a>
+              <button type="button" class="menu-item" (click)="logout()"><pp-icon name="log-out" /> Stand down</button>
+            </div>
+          }
+        </div>
+      </div>
+    </header>
+
+    <main class="content"><router-outlet /></main>
+  </div>
+</div>

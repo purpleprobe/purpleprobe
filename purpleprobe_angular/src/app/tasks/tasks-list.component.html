@@ -1,0 +1,87 @@
+<div class="pp-page">
+  <div class="pp-page-head">
+    <div>
+      <h1 class="pp-h1">Missions</h1>
+      <p class="pp-sub">{{ all.length }} mission{{ all.length === 1 ? '' : 's' }} &middot; goal-driven engagements the planner and worker agents are running.</p>
+    </div>
+    <button type="button" class="pp-btn pp-btn-primary" (click)="openForm()"><pp-icon name="zap" /> Launch mission</button>
+  </div>
+
+  <div class="toolbar">
+    <label class="search-box">
+      <pp-icon name="search" />
+      <input type="text" placeholder="Search description, target or ID..." [(ngModel)]="search" />
+    </label>
+    <div class="pp-tabs status-tabs">
+      <button type="button" class="pp-tab" [class.active]="statusFilter === 'all'" (click)="statusFilter = 'all'">All statuses</button>
+      <button type="button" class="pp-tab" [class.active]="statusFilter === 'running'" (click)="statusFilter = 'running'">Running</button>
+      <button type="button" class="pp-tab" [class.active]="statusFilter === 'paused'" (click)="statusFilter = 'paused'">Paused</button>
+      <button type="button" class="pp-tab" [class.active]="statusFilter === 'done'" (click)="statusFilter = 'done'">Done</button>
+    </div>
+  </div>
+
+  <div class="task-grid">
+    @for (t of filtered; track t.id) {
+      <a class="pp-card pp-card-pad task-card" [routerLink]="[t.id]">
+        <div class="row-top">
+          <span class="pp-chip pp-mono">{{ t.code }}</span>
+          @if (t.starred) { <pp-icon name="star" [stroke]="1.6" class="star" /> }
+          <pp-status class="status" [status]="t.status" [live]="t.status === 'running'" />
+        </div>
+        <h3>{{ t.title }}</h3>
+        <p class="goal">{{ t.goal }}</p>
+        <div class="row-bottom">
+          <div class="progress">
+            <span class="pp-muted small">Goal progress {{ t.progress.done }}/{{ t.progress.total }}</span>
+            <div class="bar"><div class="fill" [style.width.%]="(t.progress.done / t.progress.total) * 100"></div></div>
+          </div>
+          <div class="sev-chips">
+            @if (t.severityCounts.critical) { <span class="pp-sev pp-sev-critical">{{ t.severityCounts.critical }}</span> }
+            @if (t.severityCounts.high) { <span class="pp-sev pp-sev-high">{{ t.severityCounts.high }}</span> }
+            @if (t.severityCounts.medium) { <span class="pp-sev pp-sev-medium">{{ t.severityCounts.medium }}</span> }
+            @if (t.severityCounts.low) { <span class="pp-sev pp-sev-low">{{ t.severityCounts.low }}</span> }
+            @if (!severityTotal(t)) { <span class="pp-muted small">No findings yet</span> }
+          </div>
+        </div>
+        <div class="row-foot pp-muted small">
+          <span>{{ t.llmProfile }}</span>
+          <span>Updated {{ t.lastActivityAt | timeAgo }}</span>
+        </div>
+      </a>
+    }
+    @empty {
+      <pp-empty icon="target" title="No tasks match" text="Try a different status or search term." />
+    }
+  </div>
+
+  @if (showForm) {
+    <pp-modal title="Launch a mission" (close)="showForm = false">
+      <form [formGroup]="form" (ngSubmit)="submit()" class="task-form">
+        <div class="field">
+          <label class="pp-label">Company</label>
+          <select class="pp-select" formControlName="companyId">
+            @for (c of companies; track c.id) { <option [value]="c.id">{{ c.name }}</option> }
+          </select>
+        </div>
+        <div class="field">
+          <label class="pp-label">Title</label>
+          <input class="pp-input" type="text" formControlName="title" placeholder="e.g. Storefront & admin console pentest" />
+        </div>
+        <div class="field">
+          <label class="pp-label">Target</label>
+          <input class="pp-input pp-mono" type="text" formControlName="target" placeholder="e.g. nimbus-retail.com" />
+        </div>
+        <div class="field">
+          <label class="pp-label">Goal</label>
+          <textarea class="pp-textarea" formControlName="goal" placeholder="What should the agent try to achieve?"></textarea>
+        </div>
+        <div class="actions">
+          <button type="button" class="pp-btn pp-btn-ghost" (click)="showForm = false">Cancel</button>
+          <button type="submit" class="pp-btn pp-btn-primary" [disabled]="form.invalid || creating">
+            @if (creating) { <span class="pp-spinner"></span> } Create task
+          </button>
+        </div>
+      </form>
+    </pp-modal>
+  }
+</div>
