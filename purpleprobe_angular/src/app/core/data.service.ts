@@ -3,9 +3,9 @@ import { Injectable } from '@angular/core';
 import { Observable, forkJoin, map, of, switchMap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
-  ActivityEvent, Agent, Approval, AssetGraph, AssetRecord, ChatConversation, ChatMessage, Company, DiscoverItem,
-  Finding, InterceptRule, LlmProfile, LlmProfileInput, LogEntry, McpServer, NavCounts, Plan, Skill, Subscription,
-  Task, TaskGraph, Tool, TokenSplit, TrafficEntry
+  ActivityEvent, Agent, Approval, AssetGraph, AssetRecord, ChatConversation, ChatMessage, Company, CompanyDeletionPreview,
+  CompanyDeletionResult, DiscoverItem, Finding, InterceptRule, LlmProfile, LlmProfileInput, LogEntry, McpServer, NavCounts,
+  Plan, Skill, Subscription, Task, TaskDeletionPreview, TaskDeletionResult, TaskGraph, Tool, TokenSplit, TrafficEntry
 } from './models';
 
 const BASE = environment.apiUrl;
@@ -51,8 +51,12 @@ export class DataService {
     return this.http.post<Company>(`${BASE}/companies`, { name, scope });
   }
 
-  deleteCompany(id: string): Observable<void> {
-    return this.http.delete<void>(`${BASE}/companies/${id}`);
+  getCompanyDeletionPreview(id: string): Observable<CompanyDeletionPreview> {
+    return this.http.get<CompanyDeletionPreview>(`${BASE}/companies/${id}/deletion-preview`);
+  }
+
+  deleteCompany(id: string): Observable<CompanyDeletionResult> {
+    return this.http.delete<CompanyDeletionResult>(`${BASE}/companies/${id}`);
   }
 
   assets(companyId?: string, kind?: string): Observable<AssetRecord[]> {
@@ -73,6 +77,14 @@ export class DataService {
 
   updateTaskStatus(id: string, status: Task['status']): Observable<Task> {
     return this.http.patch<Task>(`${BASE}/tasks/${id}/status`, { status });
+  }
+
+  getTaskDeletionPreview(id: string): Observable<TaskDeletionPreview> {
+    return this.http.get<TaskDeletionPreview>(`${BASE}/tasks/${id}/deletion-preview`);
+  }
+
+  deleteTask(id: string): Observable<TaskDeletionResult> {
+    return this.http.delete<TaskDeletionResult>(`${BASE}/tasks/${id}`);
   }
 
   findings(filter?: { taskId?: string; severity?: string }): Observable<Finding[]> {

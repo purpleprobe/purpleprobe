@@ -15,13 +15,16 @@ version as a network service, AGPL §13 requires you to offer its users the corr
 - **Real:** multi-tenant auth/orgs, scope/target management, tasks/findings/chat/approvals/logs data
   model and APIs, the guard/intercept pipeline (every tool command is checked against the org's rules
   before it runs), Stripe billing (checkout + webhook), and - when Docker is reachable - actual `nmap` and
-  `sqlmap` execution in a sandboxed container per run (see `app/engine/tools/sandbox.py`).
+  `sqlmap` execution in a sandboxed container per run (see `app/engine/tools/sandbox.py`). On a machine
+  without Docker, `SANDBOX_MODE=local` runs the binaries directly on the host instead if they're on PATH
+  (nmap from nmap.org, `pip install sqlmap`) - dev only, since that skips container isolation.
 - **Simulated:** the task "agent loop" itself is a deterministic heuristic (recon step, then a web-check
   step) rather than a full autonomous LLM planner; the LLM client (`app/engine/llm/client.py`) is wired
   and used for chat replies when an org configures a working LlmProfile key, with a canned fallback
   otherwise. Traffic capture has a working data model + ingestion endpoint but no mitmproxy process is
   started yet - an addon script could post to `POST /api/traffic` later (see `app/core/config.py`).
-- When Docker isn't reachable, tool execution fails closed and is logged as unavailable rather than
+- When Docker isn't reachable (and local mode isn't enabled), tool execution fails closed and is logged as
+  unavailable rather than
   faking a result - except nmap, which records one clearly-tagged (`extra.simulated: true`) placeholder
   asset so a pure dev environment still has something to look at. It never fabricates a vulnerability
   finding.

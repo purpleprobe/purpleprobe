@@ -1,13 +1,22 @@
-"""Container-per-task sandboxing for real tool execution (nmap, sqlmap). Runs each tool invocation in
-its own short-lived container with no network by default, then explicitly connects it to a tightly-scoped
-bridge network for the run - never the host network, and never another tenant's container.
+"""Tool execution for nmap/sqlmap, in one of two modes (Settings.sandbox_mode):
 
-docker-py is a sync library; every call here goes through asyncio.to_thread so it doesn't block the event
-loop. If the Docker daemon isn't reachable (e.g. this exact dev sandbox, or a host without Docker
-installed), every call fails closed with ToolResult.error="docker_unavailable" instead of raising - the
-orchestrator turns that into a clearly-labelled "couldn't run for real" log line rather than crashing.
+- "docker" (default): container-per-task sandboxing. Each tool invocation runs in its own short-lived
+  container with no network by default, then explicitly connects it to a tightly-scoped bridge network
+  for the run - never the host network, and never another tenant's container.
+- "local": opt-in dev fallback for machines without Docker. Runs the tool binary directly on the host
+  via subprocess if it's on PATH (nmap from nmap.org, sqlmap via `pip install sqlmap`). No container
+  isolation and the process runs with the API/worker's own privileges - do not use in production.
+
+docker-py and subprocess are sync; every call here goes through asyncio.to_thread so it doesn't block
+the event loop. If the tool can't run (Docker daemon unreachable, binary not installed), every call
+fails closed with a ToolResult.error code instead of raising - the orchestrator turns that into a
+clearly-labelled "couldn't run for real" log line rather than crashing.
 """
 import asyncio
+import os
+import shutil
+import subprocess
+import sys
 from dataclasses import dataclass
 
 from app.core.config import get_settings
@@ -18,7 +27,7 @@ class ToolResult:
     exit_code: int | None
     stdout: str
     stderr: str
-    error: str | None = None  # "docker_unavailable" | "timeout" | None
+    error: str | None = None  # "docker_unavailable" | "tool_not_installed" | "timeout" | None
 
 
 def _run_sync(image: str, command: list[str], timeout: int) -> ToolResult:
@@ -65,6 +74,29 @@ def _run_sync(image: str, command: list[str], timeout: int) -> ToolResult:
                 pass
 
 
+def _run_local_sync(command: list[str], timeout: int) -> ToolResult:
+    """SANDBOX_MODE=local: run the tool binary directly on this host. Dev-only - no isolation."""
+    # Search PATH plus the running interpreter's own Scripts/bin dir, so pip-installed console
+    # scripts (e.g. sqlmap) are found even when the venv isn't activated.
+    search_path = os.path.dirname(sys.executable) + os.pathsep + os.environ.get("PATH", "")
+    binary = shutil.which(command[0], path=search_path)
+    if binary is None:
+        return ToolResult(None, "", f"'{command[0]}' is not installed or not on PATH", error="tool_not_installed")
+    try:
+        proc = subprocess.run(
+            [binary, *command[1:]],
+            capture_output=True, text=True, timeout=timeout,
+            errors="replace", shell=False,
+        )
+    except subprocess.TimeoutExpired as exc:
+        partial = exc.stdout if isinstance(exc.stdout, str) else (exc.stdout or b"").decode("utf-8", errors="replace")
+        return ToolResult(None, partial, "", error="timeout")
+    return ToolResult(exit_code=proc.returncode, stdout=proc.stdout, stderr=proc.stderr, error=None)
+
+
 async def run_in_sandbox(image: str, command: list[str], timeout: int | None = None) -> ToolResult:
     settings = get_settings()
-    return await asyncio.to_thread(_run_sync, image, command, timeout or settings.sandbox_timeout_seconds)
+    effective_timeout = timeout or settings.sandbox_timeout_seconds
+    if settings.sandbox_mode == "local":
+        return await asyncio.to_thread(_run_local_sync, command, effective_timeout)
+    return await asyncio.to_thread(_run_sync, image, command, effective_timeout)

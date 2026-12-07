@@ -144,7 +144,7 @@ async def _recon_step(db, task: Task, org_id: str, conversation_id: str, scope_r
     if result.error:
         await _log(db, org_id, "worker#1", "warn", f"nmap unavailable ({result.error}) - recording a simulated result so the demo keeps moving")
         db.add(Asset(org_id=org_id, company_id=task.company_id, kind="service", value="https (simulated)", port=443, service="https", tested=True, extra={"simulated": True}))
-        db.add(DiscoverItem(org_id=org_id, task_id=task.id, type="port", title=f"443/tcp open on {target} (simulated)", detail="Docker wasn't reachable in this environment, so this is a placeholder result, not a real scan."))
+        db.add(DiscoverItem(org_id=org_id, task_id=task.id, type="port", title=f"443/tcp open on {target} (simulated)", detail=f"Tool execution wasn't available in this environment ({result.error}), so this is a placeholder result, not a real scan. Install Docker, or set SANDBOX_MODE=local with nmap on PATH, to run real scans."))
     else:
         ports = nmap_tool.parse_open_ports(result.stdout)
         for p in ports:

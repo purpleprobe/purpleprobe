@@ -68,6 +68,27 @@ class TaskStatusUpdate(CamelModel):
     status: str  # queued|running|paused|done
 
 
+class TaskDeletionPreview(CamelModel):
+    """Preview of what will be deleted when a task is removed."""
+    task_id: str
+    task_code: str
+    task_title: str
+    findings_count: int
+    conversations_count: int
+    tool_runs_count: int
+    discover_items_count: int
+    warnings: list[str]
+
+
+class TaskDeletionResult(CamelModel):
+    """Result after deleting a task."""
+    success: bool
+    message: str
+    deleted_task_id: str
+    deleted_task_code: str
+    deleted_findings_count: int
+
+
 class FindingOut(CamelModel):
     id: str
     task_id: str

@@ -69,6 +69,9 @@ class Settings(BaseSettings):
 
     # Tool execution sandboxing (container-per-task). If Docker is unreachable the engine marks the
     # tool run as failed instead of crashing, so the API keeps working for everything else.
+    # sandbox_mode="local" is an opt-in dev fallback that runs the tool binaries (nmap, sqlmap) directly
+    # on the host via subprocess if they're on PATH - no container isolation, see engine/tools/sandbox.py.
+    sandbox_mode: Literal["docker", "local"] = "docker"
     docker_host: str = ""  # empty = use the local Docker daemon's default (DOCKER_HOST env / unix socket)
     sandbox_image: str = "purpleprobe-toolbox:latest"
     sandbox_network: str = "none"  # per-run network is attached explicitly by the sandbox, see engine/tools/sandbox.py
@@ -139,6 +142,14 @@ class Settings(BaseSettings):
         if self.environment == "production" and self.database_url.startswith("sqlite"):
             warnings.warn(
                 "Using SQLite in production is not recommended. Use PostgreSQL for production deployments.",
+                UserWarning
+            )
+
+        # Local tool execution has no container isolation - acceptable for dev only.
+        if self.environment == "production" and self.sandbox_mode == "local":
+            warnings.warn(
+                "SANDBOX_MODE=local runs pentesting tools directly on the host with no container "
+                "isolation. Use the Docker sandbox in production.",
                 UserWarning
             )
 

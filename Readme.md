@@ -132,7 +132,7 @@ PurpleProbe is **early (v0.1)**. Be clear-eyed about what is real and what is no
 | Auth, organizations, roles, scope, tasks, findings, chat, approvals, logs APIs | Real |
 | Guard / intercept pipeline | Real |
 | Stripe billing (checkout + webhook) | Real, disabled by default |
-| nmap / sqlmap execution in Docker sandbox | Real when Docker is reachable; otherwise fails closed (nmap records one clearly-tagged simulated placeholder asset in pure dev so there is something to look at; it never fabricates a vulnerability finding) |
+| nmap / sqlmap execution in Docker sandbox | Real when Docker is reachable, or with `SANDBOX_MODE=local` and the binaries on PATH (dev only, no isolation); otherwise fails closed (nmap records one clearly-tagged simulated placeholder asset in pure dev so there is something to look at; it never fabricates a vulnerability finding) |
 | Autonomous agent loop | **Simulated**: a deterministic heuristic (recon, then a web check), not yet a full LLM planner |
 | LLM client | Wired for chat replies when an org configures a working provider key; canned fallback otherwise |
 | Traffic capture | Data model and `POST /api/traffic` ingestion exist; no mitmproxy process is started yet |
@@ -281,6 +281,7 @@ Backend settings are read from `purpleprobe_backend/.env` (see `.env.example`).
 | `REDIS_URL` / `USE_BACKGROUND_QUEUE` | `redis://localhost:6379/0` / `false` | Enable the arq worker for production |
 | `BILLING_ENABLED`, `STRIPE_*` | `false` | Leave disabled unless you configured Stripe; `/billing/checkout` returns 503 otherwise |
 | `LLM_DEFAULT_MODEL` | see `.env.example` | Default suggestion in new LLM profile forms; each org supplies its own key |
+| `SANDBOX_MODE` | `docker` | `docker` = isolated containers (recommended); `local` = dev-only fallback that runs `nmap`/`sqlmap` directly on the host if they are on PATH (install nmap from [nmap.org](https://nmap.org/download.html), sqlmap via `pip install sqlmap`). No isolation - never use in production |
 | `DOCKER_HOST`, `SANDBOX_IMAGE`, `SANDBOX_TIMEOUT_SECONDS` | local daemon / `purpleprobe-toolbox:latest` / `300` | Tool sandbox settings |
 
 Never commit `.env`. It is already listed in the backend `.gitignore`.

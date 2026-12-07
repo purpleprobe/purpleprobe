@@ -1,8 +1,9 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DataService } from '../core/data.service';
-import { Approval, AssetRecord, Finding, Task } from '../core/models';
+import { Approval, AssetRecord, Finding, Task, TaskDeletionPreview } from '../core/models';
 import { SeoService } from '../core/seo.service';
+import { ToastService } from '../core/toast.service';
 
 type TabKey = 'chat' | 'overview' | 'chain' | 'discover' | 'assets' | 'coverage' | 'approvals' | 'report';
 
@@ -33,7 +34,22 @@ export class TaskDetailComponent implements OnInit {
   assets: AssetRecord[] = [];
   notFound = false;
 
-  constructor(private data: DataService, private seo: SeoService, private route: ActivatedRoute, private router: Router) {}
+  // Pause/Resume
+  updatingStatus = false;
+
+  // Deletion confirmation
+  showDeleteConfirm = false;
+  deletionPreview: TaskDeletionPreview | null = null;
+  loadingPreview = false;
+  deleting = false;
+
+  constructor(
+    private data: DataService,
+    private seo: SeoService,
+    private toast: ToastService,
+    private route: ActivatedRoute,
+    private router: Router
+  ) {}
 
   ngOnInit(): void {
     this.taskId = this.route.snapshot.paramMap.get('id') ?? '';
@@ -69,5 +85,70 @@ export class TaskDetailComponent implements OnInit {
 
   get pendingApprovals(): number {
     return this.approvals.filter(a => a.status === 'pending').length;
+  }
+
+  togglePause(): void {
+    if (!this.task || this.updatingStatus) return;
+
+    const newStatus = this.task.status === 'running' ? 'paused' : 'running';
+    this.updatingStatus = true;
+
+    this.data.updateTaskStatus(this.taskId, newStatus).subscribe({
+      next: task => {
+        this.task = task;
+        this.updatingStatus = false;
+        this.toast.success(newStatus === 'paused' ? 'Task paused' : 'Task resumed');
+      },
+      error: () => {
+        this.updatingStatus = false;
+        this.toast.error('Failed to update task status. Please try again.');
+      }
+    });
+  }
+
+  confirmDelete(): void {
+    if (!this.task) return;
+
+    this.loadingPreview = true;
+    this.showDeleteConfirm = true;
+    this.deletionPreview = null;
+
+    this.data.getTaskDeletionPreview(this.taskId).subscribe({
+      next: preview => {
+        this.loadingPreview = false;
+        this.deletionPreview = preview;
+      },
+      error: () => {
+        this.loadingPreview = false;
+        this.showDeleteConfirm = false;
+        this.toast.error('Failed to load deletion information. Please try again.');
+      }
+    });
+  }
+
+  cancelDelete(): void {
+    this.showDeleteConfirm = false;
+    this.deletionPreview = null;
+    this.loadingPreview = false;
+    this.deleting = false;
+  }
+
+  executeDelete(): void {
+    if (!this.deletionPreview) return;
+
+    this.deleting = true;
+    this.data.deleteTask(this.deletionPreview.taskId).subscribe({
+      next: result => {
+        this.deleting = false;
+        this.showDeleteConfirm = false;
+        this.toast.success(result.message);
+        this.router.navigate(['/tasks']);
+      },
+      error: err => {
+        this.deleting = false;
+        const message = err.error?.detail || 'Failed to delete task. Please try again.';
+        this.toast.error(message);
+      }
+    });
   }
 }

@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormControl, Validators } from '@angular/forms';
 import { DataService } from '../core/data.service';
-import { AssetKind, AssetRecord, Company } from '../core/models';
+import { AssetKind, AssetRecord, Company, CompanyDeletionPreview } from '../core/models';
 import { SeoService } from '../core/seo.service';
 import { ToastService } from '../core/toast.service';
 
@@ -33,6 +33,12 @@ export class AssetsComponent implements OnInit {
   active: AssetKind = 'company';
   showForm = false;
   creating = false;
+
+  // Deletion confirmation
+  showDeleteConfirm = false;
+  deletionPreview: CompanyDeletionPreview | null = null;
+  loadingPreview = false;
+  deleting = false;
 
   form = this.fb.nonNullable.group({
     name: ['', Validators.required],
@@ -96,6 +102,51 @@ export class AssetsComponent implements OnInit {
       error: () => {
         this.creating = false;
         this.toast.error("Couldn't add the company. Please try again.");
+      }
+    });
+  }
+
+  confirmDelete(company: Company): void {
+    this.loadingPreview = true;
+    this.showDeleteConfirm = true;
+    this.deletionPreview = null;
+
+    this.data.getCompanyDeletionPreview(company.id).subscribe({
+      next: preview => {
+        this.loadingPreview = false;
+        this.deletionPreview = preview;
+      },
+      error: () => {
+        this.loadingPreview = false;
+        this.showDeleteConfirm = false;
+        this.toast.error('Failed to load deletion information. Please try again.');
+      }
+    });
+  }
+
+  cancelDelete(): void {
+    this.showDeleteConfirm = false;
+    this.deletionPreview = null;
+    this.loadingPreview = false;
+    this.deleting = false;
+  }
+
+  executeDelete(): void {
+    if (!this.deletionPreview) return;
+
+    this.deleting = true;
+    this.data.deleteCompany(this.deletionPreview.companyId).subscribe({
+      next: result => {
+        this.deleting = false;
+        this.showDeleteConfirm = false;
+        this.deletionPreview = null;
+        this.toast.success(result.message);
+        this.refresh();
+      },
+      error: err => {
+        this.deleting = false;
+        const message = err.error?.detail || 'Failed to delete company. Please try again.';
+        this.toast.error(message);
       }
     });
   }

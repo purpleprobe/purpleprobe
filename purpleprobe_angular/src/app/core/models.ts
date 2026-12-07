@@ -40,6 +40,26 @@ export interface Company {
   scope: string[];
 }
 
+export interface CompanyDeletionPreview {
+  companyId: string;
+  companyName: string;
+  assetsCount: number;
+  scopeRulesCount: number;
+  tasksCount: number;
+  findingsCount: number;
+  warnings: string[];
+}
+
+export interface CompanyDeletionResult {
+  success: boolean;
+  message: string;
+  deletedCompanyId: string;
+  deletedCompanyName: string;
+  deletedAssetsCount: number;
+  deletedTasksCount: number;
+  deletedFindingsCount: number;
+}
+
 export interface AssetRecord {
   id: string;
   kind: AssetKind;
@@ -72,6 +92,25 @@ export interface Task {
   tokensIn: number;
   tokensOut: number;
   tokensCache: number;
+}
+
+export interface TaskDeletionPreview {
+  taskId: string;
+  taskCode: string;
+  taskTitle: string;
+  findingsCount: number;
+  conversationsCount: number;
+  toolRunsCount: number;
+  discoverItemsCount: number;
+  warnings: string[];
+}
+
+export interface TaskDeletionResult {
+  success: boolean;
+  message: string;
+  deletedTaskId: string;
+  deletedTaskCode: string;
+  deletedFindingsCount: number;
 }
 
 export interface Finding {

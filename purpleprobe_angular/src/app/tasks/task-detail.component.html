@@ -11,9 +11,30 @@
         </div>
         <p class="pp-sub">{{ task.goal }}</p>
       </div>
-      <button type="button" class="pp-btn pp-btn-ghost">
-        <pp-icon [name]="task.status === 'running' ? 'pause' : 'play'" /> {{ task.status === 'running' ? 'Pause' : 'Resume' }}
-      </button>
+      <div class="head-actions">
+        <button
+          type="button"
+          class="pp-btn pp-btn-ghost"
+          (click)="togglePause()"
+          [disabled]="updatingStatus || task.status === 'done'"
+          [title]="task.status === 'done' ? 'Task is complete' : ''"
+        >
+          @if (updatingStatus) {
+            <span class="pp-spinner"></span>
+          } @else {
+            <pp-icon [name]="task.status === 'running' ? 'pause' : 'play'" />
+          }
+          {{ task.status === 'running' ? 'Pause' : 'Resume' }}
+        </button>
+        <button
+          type="button"
+          class="pp-btn pp-btn-ghost pp-btn-danger"
+          (click)="confirmDelete()"
+          title="Delete this task and all associated data"
+        >
+          <pp-icon name="trash-2" /> Delete
+        </button>
+      </div>
     </div>
 
     <nav class="pp-tabs task-tabs">
@@ -131,3 +152,82 @@
     <pp-empty icon="target" title="Task not found" text="It may have been deleted." ctaLabel="Back to tasks" ctaLink="/tasks" />
   }
 </div>
+
+@if (showDeleteConfirm) {
+  <pp-modal title="Delete Task?" (close)="cancelDelete()" [danger]="true">
+    <div class="delete-task-modal">
+      @if (loadingPreview) {
+        <div class="loading-preview">
+          <span class="pp-spinner"></span>
+          <p>Loading deletion information...</p>
+        </div>
+      } @else if (deletionPreview) {
+        <div class="delete-preview">
+          <div class="warning-box">
+            <pp-icon name="alert-triangle" class="warning-icon" />
+            <div>
+              <h3 class="warning-title">You are about to permanently delete:</h3>
+              <p class="task-name">{{ deletionPreview.taskCode }} - "{{ deletionPreview.taskTitle }}"</p>
+            </div>
+          </div>
+
+          <div class="deletion-stats">
+            <h4 class="stats-title">This will delete:</h4>
+            <ul class="stats-list">
+              @if (deletionPreview.findingsCount > 0) {
+                <li class="stat-item critical">
+                  <pp-icon name="alert-circle" />
+                  <strong>{{ deletionPreview.findingsCount }}</strong> security finding(s)
+                </li>
+              }
+              @if (deletionPreview.conversationsCount > 0) {
+                <li class="stat-item">
+                  <pp-icon name="message-square" />
+                  <strong>{{ deletionPreview.conversationsCount }}</strong> conversation(s)
+                </li>
+              }
+              @if (deletionPreview.toolRunsCount > 0) {
+                <li class="stat-item">
+                  <pp-icon name="tool" />
+                  <strong>{{ deletionPreview.toolRunsCount }}</strong> tool execution(s)
+                </li>
+              }
+              @if (deletionPreview.discoverItemsCount > 0) {
+                <li class="stat-item">
+                  <pp-icon name="radar" />
+                  <strong>{{ deletionPreview.discoverItemsCount }}</strong> discovery record(s)
+                </li>
+              }
+            </ul>
+          </div>
+
+          @if (deletionPreview.warnings.length > 0) {
+            <div class="warnings-section">
+              <h4 class="warnings-title">Important warnings:</h4>
+              <ul class="warnings-list">
+                @for (warning of deletionPreview.warnings; track warning) {
+                  <li class="warning-item">{{ warning }}</li>
+                }
+              </ul>
+            </div>
+          }
+
+          <div class="final-warning">
+            <pp-icon name="alert-octagon" />
+            <p><strong>This action cannot be undone!</strong> All data will be permanently lost.</p>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="pp-btn pp-btn-ghost" (click)="cancelDelete()" [disabled]="deleting">
+            Cancel
+          </button>
+          <button type="button" class="pp-btn pp-btn-danger" (click)="executeDelete()" [disabled]="deleting">
+            @if (deleting) { <span class="pp-spinner"></span> }
+            <pp-icon name="trash-2" /> Yes, Delete Permanently
+          </button>
+        </div>
+      }
+    </div>
+  </pp-modal>
+}
