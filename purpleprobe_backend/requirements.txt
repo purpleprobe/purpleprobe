@@ -22,6 +22,9 @@ python-multipart==0.0.20
 docker==7.1.0
 python-dotenv==1.0.1
 tenacity==9.0.0
+slowapi==0.1.9  # Rate limiting
+validators==0.34.0  # Input validation
+regex==2024.11.6  # ReDoS protection with timeout
 
 # Dev / test only
 pytest==8.3.4

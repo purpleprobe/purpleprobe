@@ -1,0 +1,61 @@
+# HIGH-01 fix: Secure docker-compose configuration with Docker socket proxy
+#
+# This configuration uses a Docker socket proxy to limit the worker's access
+# to the Docker daemon, reducing the attack surface.
+#
+# To use this configuration:
+# docker-compose -f docker-compose.yml -f docker-compose.secure.yml up
+#
+# The socket-proxy service restricts the worker to only the operations it needs,
+# preventing privilege escalation and host compromise.
+
+services:
+  # Docker socket proxy - restricts access to Docker daemon
+  socket-proxy:
+    image: tecnativa/docker-socket-proxy:latest
+    environment:
+      # Allow only necessary operations
+      CONTAINERS: 1  # Allow container operations
+      POST: 1  # Allow creating containers
+      DELETE: 1  # Allow removing containers
+      # Deny dangerous operations
+      BUILD: 0  # No building images
+      COMMIT: 0  # No committing containers
+      CONFIGS: 0
+      DISTRIBUTION: 0
+      EXEC: 0  # No exec into containers (reduces attack surface)
+      IMAGES: 1  # Allow listing images (needed for sandbox)
+      INFO: 1
+      NETWORKS: 0
+      NODES: 0
+      PLUGINS: 0
+      SECRETS: 0
+      SERVICES: 0
+      SESSION: 0
+      SWARM: 0
+      SYSTEM: 0
+      TASKS: 0
+      VOLUMES: 0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro  # Read-only!
+    networks:
+      - socket-proxy
+    restart: unless-stopped
+
+  worker:
+    environment:
+      # Connect to socket proxy instead of host socket
+      DOCKER_HOST: tcp://socket-proxy:2375
+    volumes:
+      # Remove direct socket mount - use proxy instead
+      - /dev/null:/var/run/docker.sock
+    depends_on:
+      - socket-proxy
+    networks:
+      - default
+      - socket-proxy
+
+networks:
+  socket-proxy:
+    driver: bridge
+    internal: true  # No external access

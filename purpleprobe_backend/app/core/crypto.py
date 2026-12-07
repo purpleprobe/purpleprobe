@@ -1,21 +1,22 @@
 """Symmetric encryption for secrets stored at rest (LLM provider API keys). Uses Fernet (AES-128-CBC +
-HMAC) keyed from JWT_SECRET so there's one secret to manage in dev; in production set a dedicated,
-randomly-generated SECRET_ENCRYPTION_KEY env var instead (see Settings) so rotating the JWT secret
-doesn't also break decryption of stored keys.
-"""
-import base64
-import hashlib
+HMAC) with a dedicated ENCRYPTION_KEY that is separate from JWT_SECRET to allow independent rotation
+and better security separation.
 
+SECURITY: The encryption key is now separate from the JWT secret. This allows:
+1. Independent rotation of JWT secrets without breaking encrypted data
+2. Better security isolation between authentication and data encryption
+3. Dedicated key management for sensitive data
+"""
 from cryptography.fernet import Fernet, InvalidToken
 
 from app.core.config import get_settings
 
 
 def _fernet() -> Fernet:
+    """Get Fernet cipher using the dedicated encryption key."""
     settings = get_settings()
-    # Derive a valid 32-byte urlsafe-base64 Fernet key from whatever secret is configured.
-    digest = hashlib.sha256(settings.jwt_secret.encode("utf-8")).digest()
-    return Fernet(base64.urlsafe_b64encode(digest))
+    # Use the dedicated encryption key (validated in Settings)
+    return Fernet(settings.encryption_key.encode("utf-8"))
 
 
 def encrypt_secret(plaintext: str) -> str:

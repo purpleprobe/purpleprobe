@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -11,12 +11,29 @@ from app.services.mapping import traffic_entry_out
 
 router = APIRouter(prefix="/traffic", tags=["traffic"])
 
+# MED-05 fix: Allowlist for HTTP methods
+ALLOWED_HTTP_METHODS = {"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS", "CONNECT", "TRACE", "all"}
+
 
 @router.get("", response_model=list[TrafficEntryOut])
 async def list_traffic(
     task_id: str | None = None, method: str | None = None, limit: int = 200,
     org: Organization = Depends(get_current_org), db: AsyncSession = Depends(get_db),
 ) -> list[TrafficEntryOut]:
+    # MED-05 fix: Validate method against allowlist
+    if method and method not in ALLOWED_HTTP_METHODS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Invalid method. Must be one of: {', '.join(sorted(ALLOWED_HTTP_METHODS))}"
+        )
+
+    # MED-05 fix: Validate limit is reasonable
+    if limit < 1 or limit > 1000:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Limit must be between 1 and 1000"
+        )
+
     stmt = select(TrafficEntry).where(TrafficEntry.org_id == org.id)
     if task_id:
         stmt = stmt.where(TrafficEntry.task_id == task_id)

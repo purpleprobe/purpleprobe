@@ -6,9 +6,21 @@ later. Spelled out in README under "What's stubbed for v1".
 """
 from functools import lru_cache
 from typing import Literal
+import warnings
 
-from pydantic import Field
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+# Known insecure secrets that should never be used in production
+INSECURE_SECRETS = {
+    "dev-secret-change-me",
+    "dev-secret-for-local-testing-only",
+    "change-me-to-a-long-random-string",
+    "secret",
+    "password",
+    "test",
+}
 
 
 class Settings(BaseSettings):
@@ -16,18 +28,24 @@ class Settings(BaseSettings):
 
     app_name: str = "PurpleProbe API"
     environment: Literal["development", "production", "test"] = "development"
-    debug: bool = True
+    debug: bool = False  # FIXED: Secure default
 
     # Postgres is the documented/production database (matches ARTEX's own choice: JSONB for flexible
     # finding/graph data). SQLite is accepted too (sqlite+aiosqlite:///./dev.db) for local dev without
     # Docker/Postgres installed - every model avoids Postgres-only column types so both work.
     database_url: str = "sqlite+aiosqlite:///./dev.db"
 
-    # JWT
-    jwt_secret: str = "dev-secret-change-me"
+    # JWT - SECURITY: Must be a strong, random secret (min 32 characters)
+    # Generate with: python -c "import secrets; print(secrets.token_urlsafe(32))"
+    jwt_secret: str = Field(default="dev-secret-change-me", min_length=32)
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60 * 12
     refresh_token_expire_days: int = 30
+
+    # Encryption key for storing sensitive data (LLM API keys, etc.)
+    # SECURITY: Must be separate from JWT secret to allow independent rotation
+    # Generate with: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+    encryption_key: str = Field(default="", min_length=0)  # Will be validated in model_validator
 
     # CORS - the Angular dev server and the production frontend origin.
     cors_origins: list[str] = ["http://localhost:4200", "http://localhost:4300"]
@@ -57,6 +75,74 @@ class Settings(BaseSettings):
     sandbox_timeout_seconds: int = 300
 
     frontend_url: str = "http://localhost:4200"
+
+    @field_validator("jwt_secret")
+    @classmethod
+    def validate_jwt_secret(cls, v: str, info) -> str:
+        """Validate JWT secret strength and warn about insecure defaults."""
+        # Allow insecure secrets in development/test, but warn
+        if v in INSECURE_SECRETS:
+            env = info.data.get("environment", "development")
+            if env == "production":
+                raise ValueError(
+                    f"Production environment requires a secure JWT_SECRET. "
+                    f"Generate one with: python -c \"import secrets; print(secrets.token_urlsafe(32))\""
+                )
+            warnings.warn(
+                f"Using insecure JWT_SECRET '{v}'. This is only acceptable in development. "
+                f"Generate a secure secret with: python -c \"import secrets; print(secrets.token_urlsafe(32))\"",
+                UserWarning
+            )
+        elif len(v) < 32:
+            warnings.warn(
+                f"JWT_SECRET is shorter than recommended (32+ characters). Current length: {len(v)}",
+                UserWarning
+            )
+        return v
+
+    @model_validator(mode="after")
+    def validate_security_config(self) -> "Settings":
+        """Validate overall security configuration."""
+        # Encryption key: derive from JWT secret if not provided (backward compatibility)
+        # but warn about it
+        if not self.encryption_key:
+            if self.environment == "production":
+                raise ValueError(
+                    "Production environment requires a separate ENCRYPTION_KEY. "
+                    "Generate one with: python -c \"from cryptography.fernet import Fernet; "
+                    "print(Fernet.generate_key().decode())\""
+                )
+            warnings.warn(
+                "ENCRYPTION_KEY not set. Will derive from JWT_SECRET (not recommended). "
+                "Set a separate ENCRYPTION_KEY for better security.",
+                UserWarning
+            )
+            # Derive from JWT secret for backward compatibility
+            import hashlib
+            import base64
+            digest = hashlib.sha256(self.jwt_secret.encode("utf-8")).digest()
+            self.encryption_key = base64.urlsafe_b64encode(digest).decode("utf-8")
+
+        # Validate encryption key is valid Fernet key format
+        try:
+            from cryptography.fernet import Fernet
+            # Try to create a Fernet instance to validate the key
+            Fernet(self.encryption_key.encode("utf-8"))
+        except Exception as e:
+            raise ValueError(
+                f"Invalid ENCRYPTION_KEY format. Must be a valid Fernet key. "
+                f"Generate one with: python -c \"from cryptography.fernet import Fernet; "
+                f"print(Fernet.generate_key().decode())\". Error: {e}"
+            )
+
+        # Warn if using SQLite in production
+        if self.environment == "production" and self.database_url.startswith("sqlite"):
+            warnings.warn(
+                "Using SQLite in production is not recommended. Use PostgreSQL for production deployments.",
+                UserWarning
+            )
+
+        return self
 
 
 @lru_cache

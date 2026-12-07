@@ -1,6 +1,9 @@
 from datetime import datetime
 
+from pydantic import field_validator
+
 from app.schemas.common import CamelModel
+from app.core.validation import validate_target, sanitize_goal
 
 
 class TaskProgress(CamelModel):
@@ -21,6 +24,26 @@ class TaskCreate(CamelModel):
     target: str
     goal: str
     llm_profile_id: str | None = None
+
+    @field_validator("target")
+    @classmethod
+    def validate_target_format(cls, v: str) -> str:
+        """HIGH-03 fix: Validate target to prevent command injection."""
+        return validate_target(v)
+
+    @field_validator("goal")
+    @classmethod
+    def validate_goal_format(cls, v: str) -> str:
+        """Sanitize goal input."""
+        return sanitize_goal(v)
+
+    @field_validator("title")
+    @classmethod
+    def validate_title(cls, v: str) -> str:
+        """Validate title length and content."""
+        if not v or len(v) > 255:
+            raise ValueError("Title must be between 1 and 255 characters")
+        return v.strip()
 
 
 class TaskOut(CamelModel):

@@ -2,13 +2,14 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: purpleprobe
-      POSTGRES_PASSWORD: purpleprobe
-      POSTGRES_DB: purpleprobe
+      # MED-02 fix: Use environment variables instead of hardcoded credentials
+      POSTGRES_USER: ${POSTGRES_USER:-purpleprobe}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-purpleprobe_change_me}
+      POSTGRES_DB: ${POSTGRES_DB:-purpleprobe}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U purpleprobe"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-purpleprobe}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -40,7 +41,8 @@ services:
       dockerfile: Dockerfile
     env_file: .env
     environment:
-      DATABASE_URL: postgresql+asyncpg://purpleprobe:purpleprobe@postgres:5432/purpleprobe
+      # MED-02 fix: Use environment variables for database credentials
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-purpleprobe}:${POSTGRES_PASSWORD:-purpleprobe_change_me}@postgres:5432/${POSTGRES_DB:-purpleprobe}
       REDIS_URL: redis://redis:6379/0
       USE_BACKGROUND_QUEUE: "true"
     depends_on:
@@ -55,7 +57,8 @@ services:
       dockerfile: Dockerfile.worker
     env_file: .env
     environment:
-      DATABASE_URL: postgresql+asyncpg://purpleprobe:purpleprobe@postgres:5432/purpleprobe
+      # MED-02 fix: Use environment variables for database credentials
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-purpleprobe}:${POSTGRES_PASSWORD:-purpleprobe_change_me}@postgres:5432/${POSTGRES_DB:-purpleprobe}
       REDIS_URL: redis://redis:6379/0
       USE_BACKGROUND_QUEUE: "true"
     depends_on:
