@@ -50,7 +50,7 @@ export class TaskDetailComponent implements OnInit {
     });
     this.data.findings({ taskId: this.taskId }).subscribe(rows => (this.findings = rows));
     this.data.assets().subscribe(rows => (this.assets = rows));
-    this.data.approvals().subscribe(rows => (this.approvals = rows.filter(a => a.taskCode === this.taskId)));
+    this.data.approvals(this.taskId).subscribe(rows => (this.approvals = rows));
   }
 
   setTab(tab: TabKey): void {
@@ -58,7 +58,7 @@ export class TaskDetailComponent implements OnInit {
   }
 
   resolve(id: string, approve: boolean): void {
-    this.data.resolveApproval(id, approve).subscribe(rows => (this.approvals = rows.filter(a => a.taskCode === this.taskId)));
+    this.data.resolveApproval(id, approve, this.taskId).subscribe(rows => (this.approvals = rows));
   }
 
   severitySum(): number {

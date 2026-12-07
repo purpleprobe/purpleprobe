@@ -18,6 +18,7 @@ against guardrails you control before it runs.
 
 - [What is PurpleProbe?](#what-is-purpleprobe)
 - [Features](#features)
+- [Screenshots](#screenshots)
 - [Project status](#project-status)
 - [Architecture](#architecture)
 - [Repository layout](#repository-layout)
@@ -63,6 +64,65 @@ It is a Python/FastAPI + Angular re-implementation of the ideas and UI of the
 - **Optional Stripe billing** - checkout and webhook, off by default.
 - **Light and dark themes**, no UI component library (plain SCSS utility classes).
 
+## Screenshots
+
+All screenshots use **fictional demo data** (a made-up company, "Nimbus Retail", on reserved `.example`
+domains and documentation-only IP ranges). No real targets or credentials are shown.
+
+<p align="center">
+  <img src="screenshots/dashboard.png" width="900" alt="Mission Control dashboard"><br>
+  <em>Mission Control: missions in flight, confirmed exposures, token usage and the live activity stream</em>
+</p>
+
+<p align="center">
+  <img src="screenshots/tasks.png" width="900" alt="Missions list"><br>
+  <em>Missions: goal-driven tasks with progress, severity counts and the model in use</em>
+</p>
+
+<p align="center">
+  <img src="screenshots/task-chat.png" width="900" alt="Human-in-the-loop chat on a task"><br>
+  <em>Human-in-the-loop chat: the operator steers the agent, tool results appear inline</em>
+</p>
+
+<p align="center">
+  <img src="screenshots/findings.png" width="900" alt="Exposures (findings) table"><br>
+  <em>Exposures: every finding across all missions, filterable by severity and status</em>
+</p>
+
+<p align="center">
+  <img src="screenshots/traffic.png" width="900" alt="Live Wire HTTP traffic log"><br>
+  <em>Live Wire: HTTP exchanges with status mix, request rhythm and rule-flagged traffic</em>
+</p>
+
+<p align="center">
+  <img src="screenshots/system-approvals.png" width="900" alt="Go / No-Go approvals"><br>
+  <em>Go / No-Go: risky commands wait for a human to approve or deny</em>
+</p>
+
+<p align="center">
+  <img src="screenshots/system-intercept.png" width="900" alt="Tripwires (intercept rules)"><br>
+  <em>Tripwires: priority-ordered intercept rules with allow / ask / deny policies</em>
+</p>
+
+<p align="center">
+  <img src="screenshots/dashboard-dark.png" width="900" alt="Dark theme"><br>
+  <em>Light and dark themes</em>
+</p>
+
+<details>
+<summary>More screenshots</summary>
+
+| | |
+| --- | --- |
+| ![Operator Desk](screenshots/chat.png) **Operator Desk** - all agent conversations in one place | ![Recon](screenshots/discover.png) **Recon** - subdomains, ports, services, credentials, secrets |
+| ![Attack Surface](screenshots/assets.png) **Attack Surface** - companies, scope and discovered assets | ![Mission overview](screenshots/task-overview.png) **Mission overview** - progress, tokens and findings |
+| ![Brain](screenshots/system-llm.png) **Brain** - LLM profiles, rate limits and thinking mode | ![Operatives](screenshots/system-agents.png) **Operatives** - planner, worker and custom agents |
+| ![Connectors](screenshots/system-mcp.png) **Connectors** - MCP servers | ![Playbooks](screenshots/system-skills.png) **Playbooks** - skills the agents read before acting |
+| ![Arsenal](screenshots/system-tools.png) **Arsenal** - tool catalog and risk level | ![Black Box](screenshots/system-logs.png) **Black Box** - backend event log |
+| ![Mission approvals](screenshots/task-approvals.png) **Mission approvals** - per-mission Go / No-Go queue | |
+
+</details>
+
 ## Project status
 
 PurpleProbe is **early (v0.1)**. Be clear-eyed about what is real and what is not yet:
@@ -104,6 +164,7 @@ purpleprobe_backend/     FastAPI service
 purpleprobe_angular/     Angular 20 operator console
   src/app/               auth, dashboard, tasks, chat, discover, findings, traffic, assets, workspace,
                          system (llm, agents, mcp, skills, tools, intercept, approvals, logs, settings)
+screenshots/             Demo screenshots used in this README (fictional data)
 LICENSE                  GNU AGPL v3.0
 NOTICE                   Attribution for upstream works and third-party material
 ```
