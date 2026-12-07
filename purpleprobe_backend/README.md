@@ -85,7 +85,13 @@ for the client side of this contract.
 ## Secrets
 
 LLM provider API keys are encrypted at rest (`app/core/crypto.py`, Fernet) and never serialised back to
-the client - only a masked `...a3f2` form. In production, set a dedicated `JWT_SECRET` (it doubles as the
-encryption key derivation input here) that's never rotated casually, since rotating it would make existing
-encrypted keys undecryptable; splitting this into its own `SECRET_ENCRYPTION_KEY` env var before launch is
-a good idea once there's more than a handful of stored keys to worry about losing.
+the client - only a masked `...a3f2` form. The key comes from a dedicated `ENCRYPTION_KEY` env var, separate
+from `JWT_SECRET`, so the two can be rotated independently. Generate one with:
+
+```bash
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
+
+In production (`ENVIRONMENT=production`) the API refuses to start without it. In development, if it is unset
+the key is derived from `JWT_SECRET` with a warning. Back the key up and never rotate it casually: changing
+it makes already-stored LLM keys undecryptable.

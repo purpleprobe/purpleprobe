@@ -196,7 +196,7 @@ pip install -r requirements.txt
 
 # Windows: copy .env.example .env      macOS / Linux: cp .env.example .env
 cp .env.example .env
-# Edit .env and set JWT_SECRET to a long random string (see Configuration reference)
+# Edit .env: set JWT_SECRET and ENCRYPTION_KEY (see Configuration reference for how to generate them)
 
 uvicorn app.main:app --reload --port 8787
 ```
@@ -209,7 +209,7 @@ uvicorn app.main:app --reload --port 8787
 
 ```bash
 cd purpleprobe_backend
-cp .env.example .env          # set JWT_SECRET first
+cp .env.example .env          # set JWT_SECRET and ENCRYPTION_KEY first
 docker compose build
 docker compose up -d
 ```
@@ -273,7 +273,8 @@ Backend settings are read from `purpleprobe_backend/.env` (see `.env.example`).
 | --- | --- | --- |
 | `ENVIRONMENT` / `DEBUG` | `development` / `true` | Set to `production` / `false` when deploying |
 | `DATABASE_URL` | `sqlite+aiosqlite:///./dev.db` | Use `postgresql+asyncpg://user:pass@host:5432/db` in production |
-| `JWT_SECRET` | placeholder | **Must be changed.** Also seeds the key that encrypts stored LLM API keys |
+| `JWT_SECRET` | placeholder | **Must be changed.** Signs login tokens. Generate: `python -c "import secrets; print(secrets.token_urlsafe(32))"` |
+| `ENCRYPTION_KEY` | placeholder | **Must be a valid Fernet key.** Encrypts stored LLM API keys; required when `ENVIRONMENT=production`. Generate: `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"` |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` / `REFRESH_TOKEN_EXPIRE_DAYS` | `720` / `30` | Token lifetimes |
 | `CORS_ORIGINS` | `["http://localhost:4200","http://localhost:4300"]` | JSON list of allowed frontend origins |
 | `FRONTEND_URL` | `http://localhost:4200` | Used for redirects such as billing |
@@ -287,8 +288,9 @@ Never commit `.env`. It is already listed in the backend `.gitignore`.
 ## Production notes
 
 - Use Postgres and the Compose stack (or equivalent); run migrations with Alembic.
-- Generate a strong `JWT_SECRET` and never rotate it casually: rotating it makes existing encrypted LLM keys
-  undecryptable. Splitting this into a dedicated encryption key is recommended before storing many keys.
+- Generate a strong `JWT_SECRET` and a separate `ENCRYPTION_KEY` (the API will not start in production
+  without the latter). Back up the `ENCRYPTION_KEY` and never rotate it casually: changing it makes existing
+  encrypted LLM keys undecryptable. `JWT_SECRET` can be rotated independently (users just sign in again).
 - Put the API behind HTTPS and set `CORS_ORIGINS` to your real frontend origin only.
 - The worker has Docker socket access by design. Isolate it on a dedicated host or VM, and treat the sandbox
   network settings as security-critical.

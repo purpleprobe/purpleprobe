@@ -1,10 +1,512 @@
+# ============================================================================
+# PurpleProbe Backend - Comprehensive .gitignore
+# ============================================================================
+# SECURITY: Never commit secrets, credentials, or sensitive configuration!
+# ============================================================================
+
+# ============================================================================
+# ENVIRONMENT & SECRETS (CRITICAL - DO NOT COMMIT!)
+# ============================================================================
+.env
+.env.local
+.env.*.local
+.env.development
+.env.production
+.env.staging
+.env.test
+.env.backup
+*.env
+.envrc
+
+# Docker environment files
+docker-compose.override.yml
+.dockerenv
+
+# Secrets and credentials
+secrets/
+secrets.json
+credentials.json
+*.pem
+*.key
+*.crt
+*.cer
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.truststore
+id_rsa
+id_dsa
+*.ssh/
+
+# API keys and tokens
+*.apikey
+*.token
+api_keys.txt
+.api_keys
+
+# Cloud provider credentials
+.aws/
+.azure/
+.gcloud/
+gcloud-service-key.json
+*-credentials.json
+
+# ============================================================================
+# PYTHON
+# ============================================================================
+# Byte-compiled / optimized / DLL files
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
+*.so
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Virtual environments
 .venv/
 venv/
-.env
-dev.db
-*.db
+ENV/
+env/
+.virtualenv/
+virtualenv/
+pipenv/
+.pyenv/
+
+# PyInstaller
+*.manifest
+*.spec
+
+# Unit test / coverage reports
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.log
+.hypothesis/
 .pytest_cache/
+cover/
+test-results/
+.pytest/
+
+# mypy
 .mypy_cache/
-*.egg-info/
+.dmypy.json
+dmypy.json
+
+# Pyre type checker
+.pyre/
+
+# pytype static type analyzer
+.pytype/
+
+# Cython debug symbols
+cython_debug/
+
+# ============================================================================
+# DATABASES
+# ============================================================================
+*.db
+*.sqlite
+*.sqlite3
+*.db-shm
+*.db-wal
+dev.db
+test.db
+local.db
+*.sql
+*.dump
+*.bak
+db_backup/
+backups/
+pgdata/
+
+# Database migrations (keep alembic/ folder but ignore environment-specific)
+alembic/versions/*.pyc
+
+# ============================================================================
+# LOGS & DEBUGGING
+# ============================================================================
+*.log
+logs/
+*.log.*
+log/
+*.out
+*.err
+*.trace
+
+# Error reports
+error-*.log
+crash-*.log
+debug.log
+access.log
+error.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ============================================================================
+# DOCKER
+# ============================================================================
+# Docker volumes
+volumes/
+docker-volumes/
+postgres-data/
+redis-data/
+
+# Docker override files (may contain secrets)
+docker-compose.override.yml
+docker-compose.local.yml
+docker-compose.prod.yml
+docker-compose.secrets.yml
+
+# ============================================================================
+# IDE & EDITORS
+# ============================================================================
+# VSCode
+.vscode/
+*.code-workspace
+.history/
+
+# PyCharm
+.idea/
+*.iml
+*.iws
+.idea_modules/
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# Visual Studio
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Vim
+*.swp
+*.swo
+*~
+.vim/
+*.un~
+
+# Emacs
+*~
+\#*\#
+.\#*
+.dir-locals.el
+
+# JetBrains
+.idea/
+*.iml
+out/
+
+# Eclipse
+.project
+.classpath
+.settings/
+.pydevproject
+
+# NetBeans
+nbproject/
+nbbuild/
+nbdist/
+
+# Spyder
+.spyderproject
+.spyproject
+
+# Rope
+.ropeproject
+
+# ============================================================================
+# OPERATING SYSTEM
+# ============================================================================
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+*.stackdump
+[Dd]esktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# Linux
+*~
+.fuse_hidden*
+.directory
+.Trash-*
+.nfs*
+
+# ============================================================================
+# SECURITY SCANNING & ANALYSIS
+# ============================================================================
+# Security scan results
+.bandit
+bandit-report.json
+bandit-report.txt
+safety-report.json
+trivy-results.json
+*.sarif
+
+# SAST/DAST results
+security-scan/
+scan-results/
+vulnerability-report/
+
+# Dependency check reports
+dependency-check-report.html
+owasp-dependency-check/
+
+# ============================================================================
+# CI/CD & DEPLOYMENT
+# ============================================================================
+# CI artifacts
+.gitlab-ci-local/
+.github/workflows/secrets/
+
+# Deployment artifacts
+deploy/
+deployment/
+*.deploy
+kubernetes/secrets/
+
+# Terraform
+*.tfstate
+*.tfstate.*
+*.tfvars
+.terraform/
+.terraform.lock.hcl
+terraform.tfstate.d/
+crash.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Ansible
+*.retry
+.ansible/
+
+# ============================================================================
+# MONITORING & PROFILING
+# ============================================================================
+# Profiling data
+*.prof
+*.lprof
+*.pstats
+.profiling/
+profile_results/
+
+# Performance monitoring
+newrelic.ini
+.newrelic/
+
+# ============================================================================
+# TEMPORARY & CACHE FILES
+# ============================================================================
+# General temporary files
+tmp/
+temp/
+*.tmp
+*.temp
+*.cache
+*.bak
+*.backup
+*.swp
+*.swo
+*~
+
+# Cache directories
+.cache/
+cache/
+.sass-cache/
+.npm/
+.node_repl_history
+
+# ============================================================================
+# BACKUP & ARCHIVE FILES
+# ============================================================================
+*.zip
+*.tar.gz
+*.tar.bz2
+*.rar
+*.7z
+*.tar
+*.gz
+backup/
+backups/
+*.backup
+*.old
+*.orig
+
+# ============================================================================
+# JUPYTER NOTEBOOKS (if used)
+# ============================================================================
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/*
+*.ipynb_checkpoints
+
+# Jupyter Notebook metadata
+.jupyter/
+jupyter_notebook_config.py
+
+# ============================================================================
+# DOCUMENTATION BUILD
+# ============================================================================
+docs/_build/
+docs/.doctrees/
+site/
+_site/
+.sphinx/
+
+# ============================================================================
+# MEDIA & UPLOADS (if applicable)
+# ============================================================================
+media/
+uploads/
+user-uploads/
+static/uploads/
+
+# ============================================================================
+# STRIPE & PAYMENT (if applicable)
+# ============================================================================
+stripe-cli.log
+.stripe/
+
+# ============================================================================
+# LOCAL DEVELOPMENT ONLY
+# ============================================================================
+# Local configuration overrides
+local_settings.py
+settings.local.json
+config.local.json
+.local/
+
+# Local scripts
+local/
+scripts/local/
+run-local.sh
+
+# Development fixtures
+fixtures/local/
+test-data/local/
+
+# ============================================================================
+# REDIS DUMPS (if running locally)
+# ============================================================================
+dump.rdb
+appendonly.aof
+
+# ============================================================================
+# SSL/TLS CERTIFICATES (NEVER COMMIT!)
+# ============================================================================
+*.pem
+*.key
+*.crt
+*.cer
+*.der
+*.p7b
+*.p7c
+*.p12
+*.pfx
+*.csr
+ssl/
+certs/
+certificates/
+
+# Let's Encrypt
+.well-known/
+
+# ============================================================================
+# MISCELLANEOUS
+# ============================================================================
+# Package manager locks (consider committing these for reproducibility)
+# Uncomment if you want to ignore them:
+# poetry.lock
+# Pipfile.lock
+# requirements.lock
+
+# Claude Code artifacts (if using)
+.claude/
+
+# Project-specific exclusions
+TODO.md.local
+NOTES.md.local
+scratch/
+
+# ============================================================================
+# EXCEPTIONS (Files to KEEP in version control)
+# ============================================================================
+# Keep example/template files
+!.env.example
+!.env.template
+!docker-compose.example.yml
+!secrets.example.json
+!config.example.json
+
+# Keep alembic configuration
+!alembic.ini
+
+# Keep Dockerfile
+!Dockerfile*
+
+# Keep docker-compose base files
+!docker-compose.yml
+!docker-compose.secure.yml
+
+# ============================================================================
+# END OF .gitignore
+# ============================================================================
+#
+# SECURITY REMINDER:
+# - Never commit .env files with real secrets
+# - Never commit database dumps with real data
+# - Never commit SSL certificates or private keys
+# - Never commit API keys or tokens
+# - Review git history if secrets were accidentally committed
+# - Use git-secrets or similar tools to prevent secret commits
+#
+# If you accidentally committed secrets:
+# 1. Rotate ALL compromised credentials immediately
+# 2. Use tools like BFG Repo-Cleaner to remove from history
+# 3. Force push cleaned history (coordinate with team)
+# 4. Consider the repository compromised until proven otherwise
+#
+# ============================================================================
