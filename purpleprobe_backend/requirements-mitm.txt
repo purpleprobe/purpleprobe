@@ -1,0 +1,10 @@
+# Isolated venv for the live traffic capture proxy (Phase 4, app/engine/traffic/manager.py) - DO NOT
+# install into the main backend venv: mitmproxy's dependency set pulls in a bcrypt/cryptography version
+# that breaks this app's passlib-based password hashing (discovered the hard way while building this).
+#
+# Setup (from purpleprobe_backend/):
+#   python -m venv .venv-mitm
+#   .venv-mitm\Scripts\pip install -r requirements-mitm.txt   (.venv-mitm/bin/pip on macOS/Linux)
+
+mitmproxy==12.3.1
+httpx==0.29.0

@@ -68,9 +68,26 @@ version as a network service, AGPL §13 requires you to offer its users the corr
     background hot/cold graph compaction (`agent/compaction.go`) - genuinely low-value at today's action
     budget, but keeps prompts bounded if the budget grows further later.
 - **Simulated:** action selection is still bounded to the 4 tools above (nmap/sqlmap/http_probe/finish) -
-  no file access, no shell, no arbitrary tool creation, and no cross-task memory. Traffic capture has a
-  working data model + ingestion endpoint but no mitmproxy process is started yet - an addon script could
-  post to `POST /api/traffic` later (see `app/core/config.py`).
+  no file access, no shell, no arbitrary tool creation, and no cross-task memory.
+- **Real, since Phase 4 (scoped-down vs. ARTEX's traffic.go - see the module docstrings for exactly what's
+  cut: no content-addressed blob store with compaction/reclaim, no crash-safe staged host-deletion with
+  journal/rollback, no FTS, no archive integration):**
+  - **Live MITM traffic capture** (`app/engine/traffic/manager.py`, `app/engine/traffic/mitm_addon.py`):
+    a real mitmproxy process the API starts/stops per org (`POST /traffic/proxy/start|stop`), capturing
+    actual HTTP **and HTTPS** exchanges - headers and bodies, not just method/url/status - and posting
+    them to this API. mitmproxy runs in its own isolated venv (see "Live traffic capture setup" below),
+    never this app's own - its dependencies broke this app's password hashing the one time it was tried
+    in the same venv.
+  - **Real-time guard enforcement on live traffic** (`POST /traffic/check`): the addon checks the org's
+    `input`-targeted intercept rules before a request reaches the target, and `output`-targeted rules
+    before a (buffered) response reaches the client - a "deny" verdict at either stage replaces the flow
+    with a synthetic 403 instead of forwarding it, a real live block, not just a flag after the fact. This
+    is what makes the seeded "Cloud metadata endpoint blocked" rule (`output`, `169.254.169.254`) actually
+    block something instead of only ever mattering for tool commands. The ingest endpoint independently
+    re-checks `output` rules too, so flagging stays consistent regardless of what posted the entry.
+  - **HAR export** (`GET /traffic/har`) and a **real request/response detail view** (`GET /traffic/{id}`,
+    the Live Wire page's expanded row) - headers and bodies, truncated past 200KB and never stored as raw
+    bytes for binary content (`app/engine/traffic/bodies.py`).
 - A task runs its actions in one go (`progress 0/8 -> up to 8/8`, fewer if the planner stops early) and
   then closes itself. If a guard rule asks for approval, the task pauses; approving the request in the
   Approvals page resumes with that *exact* action (no re-prompting the LLM, and any other actions the
@@ -137,6 +154,35 @@ simulated placeholder asset is recorded instead of a real scan.
 
 If sqlmap isn't found, the action is logged as `tool_not_installed` and no injection result is recorded
 for that run (nothing is fabricated).
+
+### Live traffic capture setup (SANDBOX_MODE-independent - Phase 4)
+
+The Live Wire page can run a real mitmproxy process that intercepts HTTP **and HTTPS** traffic you route
+through it. This needs its own, separate virtualenv - **do not** `pip install mitmproxy` into the
+backend's main `.venv`; its dependencies (notably a newer `bcrypt`/`cryptography`) broke this app's
+password hashing outright the one time this was tried, since `passlib` pins against an older `bcrypt` API.
+
+1. Create the isolated venv and install into it, from `purpleprobe_backend/`:
+   ```powershell
+   python -m venv .venv-mitm
+   .venv-mitm\Scripts\pip install -r requirements-mitm.txt   # .venv-mitm/bin/pip on macOS/Linux
+   ```
+2. Start the proxy from the Live Wire page (or `POST /api/traffic/proxy/start`, admin/owner only). The
+   backend finds `mitmdump` in `.venv-mitm` automatically (`Settings.mitm_venv_dir` to override) and spawns
+   it with a scoped API token - see `app/engine/traffic/manager.py`.
+3. Point whatever you want captured (a browser, `curl -x`, etc.) at `127.0.0.1:<port>` shown on the page.
+   Plain HTTP works immediately; for HTTPS you must download and trust the proxy's CA certificate first
+   (the page has a button, or `GET /api/traffic/proxy/ca-cert`) - **this is a real trust decision**:
+   anything holding that CA cert can transparently decrypt TLS traffic that trusts it. Only install it in
+   a browser profile/VM you're using specifically for this, not your everyday browser.
+4. Stop the proxy when you're done (`POST /api/traffic/proxy/stop`) - it's a real listening process, not
+   an on-demand CLI tool, and keeps running (and capturing) until you do.
+
+Captured exchanges show up live on the Live Wire page with full request/response headers and bodies
+(bodies are truncated past 200KB; binary bodies are replaced with a short tag, never stored as raw bytes -
+`app/engine/traffic/bodies.py`). Your org's Intercept rules (System > Intercept) with `target=input` or
+`target=output` are enforced on this traffic in real time - a `deny` match blocks the request/response
+instead of letting it through, same as it would for a tool command.
 
 ### Your first task: a walkthrough
 
@@ -205,6 +251,12 @@ This starts: `postgres`, `redis`, `api` (port 8787), `worker` (the arq backgroun
 executes tool runs - it's the one with Docker socket access, not the api container), and builds (but
 doesn't run) the `purpleprobe-toolbox` image the worker launches per nmap/sqlmap invocation.
 
+**Known gap:** the live traffic capture proxy (Phase 4) has no Compose service yet - `docker-compose.yml`
+doesn't build/run a mitmproxy container, so `POST /traffic/proxy/start` will fail with "mitmdump not
+found" until you either add one (install `requirements-mitm.txt` into its own image, mount/share
+`PUBLIC_API_BASE_URL` pointed at the `api` service) or run it on the host as described above. Only the
+local dev path (host venv) is validated right now.
+
 ## Database migrations
 
 ```bash
@@ -218,9 +270,9 @@ Note: `app/main.py`'s dev SQLite auto-create only runs `CREATE TABLE IF NOT EXIS
 create_all`) - it adds missing *tables*, not missing *columns* on a `dev.db` created by an older version
 of a table. If `dev.db` predates a model change (e.g. the `approvals.action_json`/`consumed` columns added
 for the Phase 1 planner, the `goals`/`finding_cases`/`finding_retests` tables and `findings.case_id`/
-`source_tool`/`source_command` columns added for Phase 2, or the `tasks.context_digest`/
-`context_digest_covers` columns added for Phase 3), either run `alembic upgrade head` against it or delete
-`dev.db` and restart.
+`source_tool`/`source_command` columns added for Phase 2, the `tasks.context_digest`/
+`context_digest_covers` columns added for Phase 3, or the `traffic_entries` header/body/duration columns
+added for Phase 4), either run `alembic upgrade head` against it or delete `dev.db` and restart.
 
 ## Multi-tenancy
 

@@ -88,6 +88,16 @@ class Settings(BaseSettings):
     sandbox_network: str = "none"  # per-run network is attached explicitly by the sandbox, see engine/tools/sandbox.py
     sandbox_timeout_seconds: int = 300
 
+    # Live traffic capture (Phase 4, app/engine/traffic/manager.py): mitmproxy runs in its own venv,
+    # never the API's - mitmproxy's dependency set has broken this app's bcrypt/cryptography versions
+    # before (bcrypt 5.x vs. passlib). mitm_venv_dir defaults to "<backend>/.venv-mitm" (`python -m venv
+    # .venv-mitm && .venv-mitm/Scripts/pip install mitmproxy`).
+    mitm_venv_dir: str = ""
+    mitm_confdir: str = ""  # empty = ~/.purpleprobe/mitm/<org_id> (CA cert + mitmproxy state per org)
+    # Base URL the mitmproxy addon process posts captured exchanges back to - must be reachable from
+    # wherever mitmdump runs (same host in dev; the API's own public URL/service name in Docker).
+    public_api_base_url: str = "http://127.0.0.1:8787/api"
+
     frontend_url: str = "http://localhost:4200"
 
     @field_validator("jwt_secret")

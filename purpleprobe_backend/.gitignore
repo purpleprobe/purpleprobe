@@ -86,6 +86,7 @@ pip-delete-this-directory.txt
 # Virtual environments
 .venv/
 venv/
+.venv-mitm/
 ENV/
 env/
 .virtualenv/

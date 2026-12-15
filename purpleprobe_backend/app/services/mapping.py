@@ -21,7 +21,7 @@ from app.schemas.tasks import (
     DiscoverItemOut, FindingCaseOut, FindingOut, FindingRetestOut, GoalOut, ReportOut, SeverityCounts,
     TaskOut, TaskProgress,
 )
-from app.schemas.traffic import TrafficEntryOut
+from app.schemas.traffic import TrafficEntryDetailOut, TrafficEntryOut
 
 
 def company_out(company: Company) -> CompanyOut:
@@ -112,7 +112,19 @@ def traffic_entry_out(entry: TrafficEntry) -> TrafficEntryOut:
     return TrafficEntryOut(
         id=entry.id, time=entry.created_at, host=entry.host, method=entry.method, url=entry.url,
         status=entry.status, content_type=entry.content_type, size_bytes=entry.size_bytes,
-        flagged=entry.flagged,
+        flagged=entry.flagged, duration_ms=entry.duration_ms,
+    )
+
+
+def traffic_entry_detail_out(entry: TrafficEntry) -> TrafficEntryDetailOut:
+    return TrafficEntryDetailOut(
+        id=entry.id, time=entry.created_at, host=entry.host, method=entry.method, url=entry.url,
+        status=entry.status, content_type=entry.content_type, size_bytes=entry.size_bytes,
+        flagged=entry.flagged, duration_ms=entry.duration_ms,
+        request_headers=entry.request_headers or {}, request_body=entry.request_body,
+        request_body_truncated=entry.request_body_truncated,
+        response_headers=entry.response_headers or {}, response_body=entry.response_body,
+        response_body_truncated=entry.response_body_truncated,
     )
 
 
