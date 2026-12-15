@@ -29,7 +29,7 @@ class Approval(IdMixin, OrgScopedMixin, TimestampMixin, Base):
     reason: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[str] = mapped_column(String(10), nullable=False, default="pending")  # pending|approved|denied
     rule_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("intercept_rules.id", ondelete="SET NULL"), nullable=True)
-    # The planner's proposed action (see app/engine/orchestrator.py _decide_next_action), so approving/
+    # The planner's proposed action (see app/engine/orchestrator.py _decide_next_actions), so approving/
     # denying it in the UI can resume the exact same action instead of asking the LLM to decide again.
     action_json: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     consumed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)

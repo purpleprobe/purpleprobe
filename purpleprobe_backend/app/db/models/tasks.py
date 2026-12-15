@@ -37,6 +37,11 @@ class Task(IdMixin, OrgScopedMixin, TimestampMixin, Base):
     tokens_in: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     tokens_out: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     tokens_cache: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # Phase 3 context compaction (app/engine/orchestrator.py _maybe_compact_history): a running summary
+    # of older tool-run history, plus how many ToolRun rows it already covers, so planning prompts see a
+    # short digest instead of every raw tool output once the history gets long.
+    context_digest: Mapped[str | None] = mapped_column(Text, nullable=True)
+    context_digest_covers: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
     findings: Mapped[list["Finding"]] = relationship(back_populates="task", cascade="all, delete-orphan")
     discover_items: Mapped[list["DiscoverItem"]] = relationship(back_populates="task", cascade="all, delete-orphan")

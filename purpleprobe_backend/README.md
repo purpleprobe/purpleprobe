@@ -21,14 +21,14 @@ version as a network service, AGPL §13 requires you to offer its users the corr
   they're on PATH (nmap from nmap.org, `pip install sqlmap`) - dev only, since that skips container
   isolation.
 - **Real, since Phase 1:** each task action is chosen by the LLM (`app/engine/orchestrator.py
-  _decide_next_action`, using the task's LlmProfile, else the org's active profile) from a small fixed
+  _decide_next_actions`, using the task's LlmProfile, else the org's active profile) from a small fixed
   catalog - `nmap`, `sqlmap`, `http_probe`, or `finish` - given the goal, the company's scope rules, and
-  what has already run, up to `MAX_ACTIONS` (5) actions per task. Every proposed target is checked against
-  the company's scope rules before anything runs; an out-of-scope or unparsable response is rejected and
-  the engine falls back to a fixed deterministic order (`nmap` -> `sqlmap` -> `http_probe`) instead, so a
-  bad LLM response can never steer execution outside scope or break the task. The LLM also writes the
-  agent's narration after each action from the real tool output, and answers chat messages. Without a
-  working API key a canned message is used and the reason is shown in the chat and System > Logs.
+  what has already run, up to `MAX_ACTIONS` (8) actions per task. Every proposed target is checked against
+  the company's scope rules before anything runs; an out-of-scope or unusable response is rejected and the
+  engine falls back to a fixed deterministic order (`nmap` -> `sqlmap` -> `http_probe`) instead, so a bad
+  LLM response can never steer execution outside scope or break the task. The LLM also writes the agent's
+  narration after each action from the real tool output, and answers chat messages. Without a working API
+  key a canned message is used and the reason is shown in the chat and System > Logs.
 - **Real, since Phase 2 (scoped-down vs. ARTEX's autonomous versions - see each docstring for exactly
   what's cut):**
   - **Goal decomposition** (`app/engine/orchestrator.py _decompose_goals`/`_evaluate_goals`): at task
@@ -52,14 +52,31 @@ version as a network service, AGPL §13 requires you to offer its users the corr
   - **Report export** (`GET /tasks/{id}/report`, `GET /findings/cases/{id}/report`,
     `app/services/reports.py`): a deterministic Markdown document (sub-goals, findings, discovery log, or
     case members/summary) - not an LLM-authored historical-consolidation report.
-- **Simulated:** this is still a single action per planning turn, not a full multi-turn tool-calling
-  conversation - the model can't ask follow-up questions mid-action or chain several tool calls before
-  reporting back. Traffic capture has a working data model + ingestion endpoint but no mitmproxy process is
-  started yet - an addon script could post to `POST /api/traffic` later (see `app/core/config.py`).
-- A task runs its actions in one go (`progress 0/5 -> up to 5/5`, fewer if the planner stops early) and
+- **Real, since Phase 3 (scoped-down vs. ARTEX's full agentic framework - see the module docstrings):**
+  - **Native tool-calling** (`app/engine/llm/client.py generate_tool_call`): action selection uses the
+    provider's real tool-calling API (Anthropic `tool_use` / OpenAI-compatible function calling) instead
+    of asking the model to write JSON into a text reply and regex-parsing it - the provider validates the
+    call's shape against the tool schema itself, so there's no "wrapped the JSON in markdown and parsing
+    failed" failure class for this path. The model can request several tool calls in one turn (e.g. a scan
+    and a header check together); each one still goes through the same guard/scope check individually and
+    is executed in sequence, consuming the same action budget. This is still bounded to the 4 action tools
+    below, not an open-ended tool-calling conversation with file/shell access.
+  - **Context compaction** (`app/engine/orchestrator.py _maybe_compact_history`, `Task.context_digest`):
+    once a task's tool-run history passes `COMPACTION_THRESHOLD` (4) runs, the older ones are folded into
+    a running summary via one LLM call (a cheap counts-only digest without a profile) so later planning
+    prompts see that summary instead of every raw tool output. A plain, synchronous version of ARTEX's
+    background hot/cold graph compaction (`agent/compaction.go`) - genuinely low-value at today's action
+    budget, but keeps prompts bounded if the budget grows further later.
+- **Simulated:** action selection is still bounded to the 4 tools above (nmap/sqlmap/http_probe/finish) -
+  no file access, no shell, no arbitrary tool creation, and no cross-task memory. Traffic capture has a
+  working data model + ingestion endpoint but no mitmproxy process is started yet - an addon script could
+  post to `POST /api/traffic` later (see `app/core/config.py`).
+- A task runs its actions in one go (`progress 0/8 -> up to 8/8`, fewer if the planner stops early) and
   then closes itself. If a guard rule asks for approval, the task pauses; approving the request in the
-  Approvals page resumes with that *exact* action (no re-prompting the LLM); denying it tells the planner
-  what was rejected so it picks something else. Pausing/resuming a task by hand also continues from where
+  Approvals page resumes with that *exact* action (no re-prompting the LLM, and any other actions the
+  model had batched into the same turn are discarded rather than silently resumed - the next tick decides
+  fresh); denying it tells the planner what was rejected so it picks something else. Pausing/resuming a
+  task by hand also continues from where
   it stopped.
 - When Docker isn't reachable (and local mode isn't enabled), tool execution fails closed and is logged as
   unavailable rather than
@@ -125,7 +142,7 @@ for that run (nothing is fabricated).
 
 The engine currently has three tools the LLM can pick between per action: `nmap` (port/service scan),
 `sqlmap` (SQL injection check against one URL), and `http_probe` (one HTTP GET, checked for missing
-security headers/misconfigurations) - up to `MAX_ACTIONS` (5) actions per task, see "What's real vs
+security headers/misconfigurations) - up to `MAX_ACTIONS` (8) actions per task, see "What's real vs
 simulated" above. It does **not** do endpoint discovery, authenticated/signup flows, or directory brute
 forcing yet - write the goal and scope around what it can actually do, not around what you want it to
 eventually do.
@@ -147,8 +164,8 @@ that company's Scope cell (`POST /companies/{id}/scope` - removing one requires 
 **3. Create the task.** Target = the bare hostname (no scheme/path) used for the `nmap` step, e.g.
 `apiv1.example.com`. Write the goal as a short, factual description that names the exact endpoint(s) you
 care about - the goal text is fed into the planner's decision prompt (`app/engine/orchestrator.py
-PLANNER_SYSTEM_PROMPT`), so naming a URL in it meaningfully steers which one gets tested, as long as its
-host is in scope from step 2. For example:
+PLANNER_TOOLCALL_SYSTEM_PROMPT`), so naming a URL in it meaningfully steers which one gets tested, as long
+as its host is in scope from step 2. For example:
 
 > Baseline security assessment of example.com and apiv1.example.com. Run a port/service scan on
 > apiv1.example.com. Check https://example.com/login for SQL injection and for missing security headers or
@@ -156,7 +173,7 @@ host is in scope from step 2. For example:
 > evidence that supports it.
 
 Avoid goals phrased as multi-stage instructions ("sign up as a user, then exploit..., then...") - nothing
-executes that; the planner can only choose from the three tools above, once per action.
+executes that; the planner can only choose from the three tools above, and only within one task's run.
 
 **4. Install sqlmap for a real SQLi check** - see "Using local nmap/sqlmap installs" above. Without it,
 the sqlmap action fails closed (`tool_not_installed`) and is logged, not silently skipped.
@@ -200,9 +217,10 @@ Works against both the SQLite dev fallback and Postgres - no model uses a Postgr
 Note: `app/main.py`'s dev SQLite auto-create only runs `CREATE TABLE IF NOT EXISTS` (`Base.metadata.
 create_all`) - it adds missing *tables*, not missing *columns* on a `dev.db` created by an older version
 of a table. If `dev.db` predates a model change (e.g. the `approvals.action_json`/`consumed` columns added
-for the Phase 1 planner, or the `goals`/`finding_cases`/`finding_retests` tables and `findings.case_id`/
-`source_tool`/`source_command` columns added for Phase 2), either run `alembic upgrade head` against it or
-delete `dev.db` and restart.
+for the Phase 1 planner, the `goals`/`finding_cases`/`finding_retests` tables and `findings.case_id`/
+`source_tool`/`source_command` columns added for Phase 2, or the `tasks.context_digest`/
+`context_digest_covers` columns added for Phase 3), either run `alembic upgrade head` against it or delete
+`dev.db` and restart.
 
 ## Multi-tenancy
 
