@@ -4,53 +4,140 @@
       <h1 class="pp-h1">Exposures</h1>
       <p class="pp-sub">Every weakness the probe has proven, aggregated across all missions.</p>
     </div>
-    <button type="button" class="pp-btn pp-btn-ghost"><pp-icon name="download" /> Export</button>
+    <button type="button" class="pp-btn pp-btn-ghost" (click)="exportFiltered()"><pp-icon name="download" /> Export</button>
   </div>
 
-  <div class="pp-stat-row stat-grid">
-    <button type="button" class="pp-card stat" [class.on]="severityFilter === 'all'" (click)="setFilter('all')">
-      <span class="pp-muted small">Total findings</span><strong>{{ count('all') }}</strong>
+  <div class="pp-tabs view-tabs">
+    <button type="button" class="pp-tab" [class.active]="view === 'findings'" (click)="setView('findings')">
+      <pp-icon name="bug" /> Findings
     </button>
-    @for (s of severities; track s) {
-      <button type="button" class="pp-card stat" [class]="s" [class.on]="severityFilter === s" (click)="setFilter(s)">
-        <span class="pp-muted small">{{ s | titlecase }}</span><strong>{{ count(s) }}</strong>
+    <button type="button" class="pp-tab" [class.active]="view === 'cases'" (click)="setView('cases')">
+      <pp-icon name="layers" /> Cases <span class="pp-chip">{{ cases.length }}</span>
+    </button>
+  </div>
+
+  @if (view === 'findings') {
+    <div class="pp-stat-row stat-grid">
+      <button type="button" class="pp-card stat" [class.on]="severityFilter === 'all'" (click)="setFilter('all')">
+        <span class="pp-muted small">Total findings</span><strong>{{ count('all') }}</strong>
       </button>
-    }
-  </div>
-
-  <div class="toolbar">
-    <label class="search-box">
-      <pp-icon name="search" />
-      <input type="text" placeholder="Search finding, asset or type..." [(ngModel)]="search" />
-    </label>
-  </div>
-
-  <div class="pp-card">
-    <div class="pp-table-wrap">
-      <table class="pp-table">
-        <thead>
-          <tr><th>Severity</th><th>Finding</th><th>Asset</th><th>Status</th><th>Task</th><th>Evidence</th><th>Time</th></tr>
-        </thead>
-        <tbody>
-          @for (f of filtered; track f.id) {
-            <tr class="clickable" [class.hl]="f.id === highlightId" [routerLink]="['/tasks', f.taskId]" [queryParams]="{ tab: 'overview' }">
-              <td><pp-severity [severity]="f.severity" /></td>
-              <td>
-                <strong>{{ f.name }}</strong>
-                <div class="pp-muted small">{{ f.summary }}</div>
-              </td>
-              <td class="pp-mono small">{{ f.asset }}</td>
-              <td><pp-status [status]="f.status" /></td>
-              <td><span class="pp-chip">{{ f.taskCode }}</span></td>
-              <td class="pp-muted small">{{ f.evidenceCount }} item{{ f.evidenceCount === 1 ? '' : 's' }}</td>
-              <td class="pp-muted small">{{ f.time | timeAgo }}</td>
-            </tr>
-          }
-          @empty {
-            <tr><td colspan="7"><pp-empty icon="bug" title="No findings match" text="Try a different severity or search term." /></td></tr>
-          }
-        </tbody>
-      </table>
+      @for (s of severities; track s) {
+        <button type="button" class="pp-card stat" [class]="s" [class.on]="severityFilter === s" (click)="setFilter(s)">
+          <span class="pp-muted small">{{ s | titlecase }}</span><strong>{{ count(s) }}</strong>
+        </button>
+      }
     </div>
-  </div>
+
+    <div class="toolbar">
+      <label class="search-box">
+        <pp-icon name="search" />
+        <input type="text" placeholder="Search finding, asset or type..." [(ngModel)]="search" />
+      </label>
+      @if (selected.size > 0) {
+        <span class="pp-muted small selected-note">{{ selected.size }} selected</span>
+        <button type="button" class="pp-btn pp-btn-ghost pp-btn-sm" [disabled]="!canMergeSelected" (click)="openMergeForm()">
+          <pp-icon name="layers" /> Merge into case
+        </button>
+      }
+    </div>
+
+    <div class="pp-card">
+      <div class="pp-table-wrap">
+        <table class="pp-table">
+          <thead>
+            <tr><th></th><th>Severity</th><th>Finding</th><th>Asset</th><th>Status</th><th>Task</th><th>Evidence</th><th>Time</th><th class="actions-col">Actions</th></tr>
+          </thead>
+          <tbody>
+            @for (f of filtered; track f.id) {
+              <tr class="clickable" [class.hl]="f.id === highlightId" [routerLink]="['/tasks', f.taskId]" [queryParams]="{ tab: 'overview' }">
+                <td class="select-col"><input type="checkbox" [checked]="isSelected(f.id)" (click)="toggleSelect(f.id, $event)" /></td>
+                <td><pp-severity [severity]="f.severity" /></td>
+                <td>
+                  <strong>{{ f.name }}</strong>
+                  <div class="pp-muted small">{{ f.summary }}</div>
+                  @if (f.caseId) { <span class="pp-chip pp-mono small">cased</span> }
+                </td>
+                <td class="pp-mono small">{{ f.asset }}</td>
+                <td><pp-status [status]="f.status" /></td>
+                <td><span class="pp-chip">{{ f.taskCode }}</span></td>
+                <td class="pp-muted small">{{ f.evidenceCount }} item{{ f.evidenceCount === 1 ? '' : 's' }}</td>
+                <td class="pp-muted small">{{ f.time | timeAgo }}</td>
+                <td class="actions-col">
+                  <button
+                    type="button"
+                    class="pp-btn pp-btn-ghost pp-btn-sm"
+                    [disabled]="!f.sourceTool || isRetesting(f.id)"
+                    [title]="f.sourceTool ? 'Re-run the original check for real' : 'No recorded source check to retest'"
+                    (click)="retest(f, $event)"
+                  >
+                    @if (isRetesting(f.id)) { <span class="pp-spinner"></span> } @else { <pp-icon name="refresh-cw" /> }
+                    Retest
+                  </button>
+                </td>
+              </tr>
+            }
+            @empty {
+              <tr><td colspan="9"><pp-empty icon="bug" title="No findings match" text="Try a different severity or search term." /></td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  } @else {
+    <div class="pp-card">
+      <div class="pp-table-wrap">
+        <table class="pp-table">
+          <thead><tr><th>Case</th><th>Status</th><th>Members</th><th>Severities</th><th>Created</th><th class="actions-col">Actions</th></tr></thead>
+          <tbody>
+            @for (c of cases; track c.id) {
+              <tr>
+                <td><strong>{{ c.title }}</strong><div class="pp-muted small">{{ c.summary }}</div></td>
+                <td><span class="pp-chip">{{ c.status }}</span></td>
+                <td class="num">{{ c.memberCount }}</td>
+                <td>
+                  <div class="scope-chips">
+                    @if (c.severityCounts.critical) { <span class="pp-chip critical">{{ c.severityCounts.critical }} critical</span> }
+                    @if (c.severityCounts.high) { <span class="pp-chip high">{{ c.severityCounts.high }} high</span> }
+                    @if (c.severityCounts.medium) { <span class="pp-chip medium">{{ c.severityCounts.medium }} medium</span> }
+                    @if (c.severityCounts.low) { <span class="pp-chip low">{{ c.severityCounts.low }} low</span> }
+                  </div>
+                </td>
+                <td class="pp-muted small">{{ c.createdAt | timeAgo }}</td>
+                <td class="actions-col">
+                  <button type="button" class="pp-btn pp-btn-ghost pp-btn-sm" (click)="downloadCaseReport(c, $event)">
+                    <pp-icon name="download" /> Report
+                  </button>
+                </td>
+              </tr>
+            }
+            @empty {
+              <tr><td colspan="6"><pp-empty icon="layers" title="No cases yet" text="Select 2+ findings from the same mission in the Findings tab and merge them." /></td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
 </div>
+
+@if (showMergeForm) {
+  <pp-modal title="Merge into a case" (close)="cancelMerge()">
+    <div class="merge-form">
+      <p class="pp-muted small">Merging {{ selected.size }} findings as the same underlying issue.</p>
+      <div class="field">
+        <label class="pp-label">Case title</label>
+        <input class="pp-input" type="text" [(ngModel)]="mergeTitle" placeholder="e.g. Missing security headers across endpoints" />
+      </div>
+      <div class="field">
+        <label class="pp-label">Unified summary (optional)</label>
+        <textarea class="pp-input" rows="4" [(ngModel)]="mergeSummary" placeholder="Root cause, impact, remediation..."></textarea>
+      </div>
+      <div class="actions">
+        <button type="button" class="pp-btn pp-btn-ghost" (click)="cancelMerge()">Cancel</button>
+        <button type="button" class="pp-btn pp-btn-primary" [disabled]="!mergeTitle.trim() || merging" (click)="confirmMerge()">
+          @if (merging) { <span class="pp-spinner"></span> } Merge
+        </button>
+      </div>
+    </div>
+  </pp-modal>
+}

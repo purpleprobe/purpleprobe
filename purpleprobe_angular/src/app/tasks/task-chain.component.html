@@ -19,7 +19,7 @@
         }
       </svg>
       @for (n of graph.nodes; track n.id) {
-        <div class="node" [class]="n.kind" [class.active]="n.state === 'active'" [style.left.px]="left(n)" [style.top.px]="top(n)">
+        <div class="node" #nodeEl [class]="n.kind" [class.active]="n.state === 'active'" [style.left.px]="left(n)" [style.top.px]="top(n)">
           <div class="node-head">
             <pp-icon [name]="icon(n.kind)" />
             <span class="kind-label">{{ n.kind }}</span>

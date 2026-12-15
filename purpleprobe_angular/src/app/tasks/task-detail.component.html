@@ -59,8 +59,46 @@
               <pp-stat-card icon="cpu" label="Tokens" [value]="(task.tokensIn + task.tokensOut + task.tokensCache)" />
               <pp-stat-card icon="clock" label="Started" [value]="(task.startedAt | timeAgo)" />
             </div>
+            @if (goals.length) {
+              <div class="pp-card pp-card-pad">
+                <h2 class="pp-h2">Sub-goals</h2>
+                <ul class="goal-list">
+                  @for (g of goals; track g.id) {
+                    <li [class.met]="g.status === 'met'">
+                      <pp-icon [name]="g.status === 'met' ? 'circle-check' : 'clock'" />
+                      <div class="body">
+                        <strong>{{ g.text }}</strong>
+                        <p class="pp-muted small">{{ g.criterion }}</p>
+                        @if (g.status === 'met' && g.evidence) { <p class="pp-muted small evidence">Evidence: {{ g.evidence }}</p> }
+                      </div>
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
             <div class="pp-card pp-card-pad">
-              <h2 class="pp-h2">Findings so far</h2>
+              <div class="findings-head">
+                <h2 class="pp-h2">Findings so far</h2>
+                @if (findings.length > 1) {
+                  <button type="button" class="pp-btn pp-btn-ghost pp-btn-sm" [disabled]="suggesting" (click)="suggestDuplicates()">
+                    @if (suggesting) { <span class="pp-spinner"></span> } Suggest duplicates
+                  </button>
+                }
+              </div>
+              @if (suggestions.length) {
+                <div class="suggestion-list">
+                  @for (s of suggestions; track s) {
+                    <div class="suggestion">
+                      <p><strong>Possible duplicate:</strong> {{ s.reason }}</p>
+                      <p class="pp-muted small">{{ s.findingIds.length }} findings: @for (id of s.findingIds; track id) { {{ findingName(id) }}@if (!$last) {, } }</p>
+                      <div class="actions">
+                        <button type="button" class="pp-btn pp-btn-ghost pp-btn-sm" (click)="dismissSuggestion(s)">Dismiss</button>
+                        <button type="button" class="pp-btn pp-btn-primary pp-btn-sm" [disabled]="mergingSuggestion" (click)="acceptSuggestion(s)">Merge</button>
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
               @if (findings.length) {
                 <ul class="finding-list">
                   @for (f of findings; track f.id) {
@@ -68,6 +106,15 @@
                       <pp-severity [severity]="f.severity" />
                       <div class="body"><strong>{{ f.name }}</strong><p class="pp-muted">{{ f.summary }}</p></div>
                       <pp-status [status]="f.status" />
+                      <button
+                        type="button"
+                        class="pp-btn pp-btn-ghost pp-btn-icon pp-btn-sm"
+                        [disabled]="!f.sourceTool || isRetesting(f.id)"
+                        [title]="f.sourceTool ? 'Re-run the original check for real' : 'No recorded source check to retest'"
+                        (click)="retestFinding(f)"
+                      >
+                        @if (isRetesting(f.id)) { <span class="pp-spinner"></span> } @else { <pp-icon name="refresh-cw" /> }
+                      </button>
                     </li>
                   }
                 </ul>
@@ -135,7 +182,17 @@
             <h2 class="pp-h2">{{ task.title }}</h2>
             <p class="pp-muted">Target: <span class="pp-mono">{{ task.target }}</span> &middot; Generated {{ task.lastActivityAt | timeAgo }}</p>
             <h3>Summary</h3>
-            <p>{{ task.goal }} So far {{ task.progress.done }} of {{ task.progress.total }} goals are met, with {{ severitySum() }} finding{{ severitySum() === 1 ? '' : 's' }} recorded.</p>
+            <p>{{ task.goal }}</p>
+            @if (goals.length) {
+              <h3>Sub-goals</h3>
+              <ul class="report-goal-list">
+                @for (g of goals; track g.id) {
+                  <li>{{ g.status === 'met' ? '\u2611' : '\u2610' }} {{ g.text }}</li>
+                }
+              </ul>
+            } @else {
+              <p class="pp-muted small">So far {{ task.progress.done }} of {{ task.progress.total }} action(s) have run, with {{ severitySum() }} finding{{ severitySum() === 1 ? '' : 's' }} recorded.</p>
+            }
             <h3>Findings</h3>
             @for (f of findings; track f.id) {
               <div class="report-finding">
@@ -143,7 +200,9 @@
                 <p class="pp-muted">{{ f.summary }}</p>
               </div>
             }
-            <button type="button" class="pp-btn pp-btn-primary export"><pp-icon name="download" /> Export PDF</button>
+            <button type="button" class="pp-btn pp-btn-primary export" [disabled]="exportingReport" (click)="exportReport()">
+              @if (exportingReport) { <span class="pp-spinner"></span> } @else { <pp-icon name="download" /> } Export report (.md)
+            </button>
           </div>
         }
       }

@@ -4,7 +4,7 @@
       <h1 class="pp-h1">Connectors</h1>
       <p class="pp-sub">Model Context Protocol servers your operatives can plug into and call tools on.</p>
     </div>
-    <button type="button" class="pp-btn pp-btn-primary"><pp-icon name="plus" /> Plug in server</button>
+    <button type="button" class="pp-btn pp-btn-primary" (click)="openForm()"><pp-icon name="plus" /> Plug in server</button>
   </div>
 
   <div class="pp-card">
@@ -14,15 +14,79 @@
         <tbody>
           @for (s of servers; track s.id) {
             <tr>
-              <td><strong class="pp-mono">{{ s.name }}</strong></td>
+              <td>
+                <strong class="pp-mono">{{ s.name }}</strong>
+                <div class="pp-muted small">{{ s.transport === 'stdio' ? (s.command + ' ' + (s.args || []).join(' ')) : s.url }}</div>
+                @if (s.lastError) { <div class="err">{{ s.lastError }}</div> }
+              </td>
               <td><span class="pp-chip">{{ s.transport }}</span></td>
-              <td class="num">{{ s.toolCount }}</td>
+              <td class="num"><button type="button" class="pp-btn pp-btn-ghost pp-btn-sm" (click)="viewTools(s.id)">{{ s.toolCount }}</button></td>
               <td><span class="pp-dot-status" [class]="s.connected ? 'running' : 'error'">{{ s.connected ? 'Connected' : 'Disconnected' }}</span></td>
-              <td><button type="button" class="pp-btn pp-btn-ghost pp-btn-sm"><pp-icon name="refresh-cw" /> Reconnect</button></td>
+              <td class="row-actions">
+                <button type="button" class="pp-btn pp-btn-ghost pp-btn-sm" [disabled]="connectingId === s.id" (click)="connect(s.id)">
+                  @if (connectingId === s.id) { <span class="pp-spinner"></span> } <pp-icon name="refresh-cw" /> {{ s.connected ? 'Reconnect' : 'Connect' }}
+                </button>
+                <button type="button" class="pp-btn pp-btn-ghost pp-btn-sm" (click)="remove(s.id)"><pp-icon name="trash" /></button>
+              </td>
             </tr>
+          }
+          @empty {
+            <tr><td colspan="5"><pp-empty icon="plug" title="No connectors yet" text="Plug in an MCP server to add its tools to the planner's catalog." /></td></tr>
           }
         </tbody>
       </table>
     </div>
   </div>
+
+  @if (showForm) {
+    <pp-modal title="Plug in an MCP server" (close)="showForm = false">
+      <form [formGroup]="form" (ngSubmit)="submit()" class="mcp-form">
+        <div class="field">
+          <label class="pp-label">Name</label>
+          <input class="pp-input" type="text" formControlName="name" placeholder="e.g. filesystem-tools" />
+        </div>
+        <div class="field">
+          <label class="pp-label">Transport</label>
+          <select class="pp-select" formControlName="transport">
+            <option value="stdio">stdio (local command)</option>
+            <option value="http">http (remote URL)</option>
+          </select>
+        </div>
+        @if (form.value.transport === 'stdio') {
+          <div class="field">
+            <label class="pp-label">Command</label>
+            <input class="pp-input pp-mono" type="text" formControlName="command" placeholder="e.g. npx" />
+          </div>
+          <div class="field">
+            <label class="pp-label">Arguments (space-separated)</label>
+            <input class="pp-input pp-mono" type="text" formControlName="argsText" placeholder="e.g. -y @modelcontextprotocol/server-everything" />
+          </div>
+        } @else {
+          <div class="field">
+            <label class="pp-label">URL</label>
+            <input class="pp-input pp-mono" type="text" formControlName="url" placeholder="e.g. https://example.com/mcp" />
+          </div>
+        }
+        <div class="actions">
+          <button type="button" class="pp-btn pp-btn-ghost" (click)="showForm = false">Cancel</button>
+          <button type="submit" class="pp-btn pp-btn-primary" [disabled]="form.invalid || creating">
+            @if (creating) { <span class="pp-spinner"></span> } Register
+          </button>
+        </div>
+      </form>
+    </pp-modal>
+  }
+
+  @if (toolsForId) {
+    <pp-modal title="Discovered tools" (close)="toolsForId = null">
+      <div class="tool-list">
+        @for (t of tools; track t.id) {
+          <div class="tool-row"><strong class="pp-mono">{{ t.name }}</strong><p>{{ t.description }}</p></div>
+        }
+        @empty {
+          <p class="pp-muted">No tools discovered yet - connect the server first.</p>
+        }
+      </div>
+    </pp-modal>
+  }
 </div>

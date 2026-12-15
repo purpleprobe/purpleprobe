@@ -4,7 +4,7 @@
       <h1 class="pp-h1">Playbooks</h1>
       <p class="pp-sub">Skills and guardrails the operatives read before acting.</p>
     </div>
-    <button type="button" class="pp-btn pp-btn-primary"><pp-icon name="plus" /> Write playbook</button>
+    <button type="button" class="pp-btn pp-btn-primary" (click)="openCreate()"><pp-icon name="plus" /> Write playbook</button>
   </div>
 
   <div class="skill-list">
@@ -13,9 +13,42 @@
         <div class="body">
           <div class="row"><strong>{{ s.name }}</strong><span class="pp-chip">Used by {{ s.usedBy }} agent{{ s.usedBy === 1 ? '' : 's' }}</span></div>
           <p>{{ s.description }}</p>
+          @if (s.content) { <pre class="content-preview">{{ s.content }}</pre> }
         </div>
-        <button type="button" class="pp-toggle" [class.on]="s.enabled" (click)="toggle(s.id)" [attr.aria-pressed]="s.enabled" aria-label="Toggle skill"></button>
+        <div class="row-actions">
+          <button type="button" class="pp-btn pp-btn-ghost pp-btn-sm" (click)="openEdit(s)"><pp-icon name="pencil" /></button>
+          <button type="button" class="pp-btn pp-btn-ghost pp-btn-sm" (click)="remove(s.id)"><pp-icon name="trash" /></button>
+          <button type="button" class="pp-toggle" [class.on]="s.enabled" (click)="toggle(s.id)" [attr.aria-pressed]="s.enabled" aria-label="Toggle skill"></button>
+        </div>
       </div>
     }
+    @empty {
+      <pp-empty icon="scroll" title="No playbooks yet" text="Write a playbook to give the planner extra domain guidance." />
+    }
   </div>
+
+  @if (showForm) {
+    <pp-modal [title]="editing ? 'Edit playbook' : 'Write a playbook'" (close)="showForm = false">
+      <form [formGroup]="form" (ngSubmit)="submit()" class="skill-form">
+        <div class="field">
+          <label class="pp-label">Name</label>
+          <input class="pp-input" type="text" formControlName="name" placeholder="e.g. Auth bypass checklist" />
+        </div>
+        <div class="field">
+          <label class="pp-label">Description</label>
+          <input class="pp-input" type="text" formControlName="description" placeholder="One line shown in the list" />
+        </div>
+        <div class="field">
+          <label class="pp-label">Content (Markdown, folded into the planner's prompt when enabled)</label>
+          <textarea class="pp-textarea pp-mono" formControlName="content" placeholder="e.g. Always check for IDOR on numeric IDs in API paths before moving on."></textarea>
+        </div>
+        <div class="actions">
+          <button type="button" class="pp-btn pp-btn-ghost" (click)="showForm = false">Cancel</button>
+          <button type="submit" class="pp-btn pp-btn-primary" [disabled]="form.invalid || saving">
+            @if (saving) { <span class="pp-spinner"></span> } Save
+          </button>
+        </div>
+      </form>
+    </pp-modal>
+  }
 </div>

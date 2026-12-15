@@ -4,8 +4,9 @@ import { Observable, forkJoin, map, of, switchMap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
   ActivityEvent, Agent, Approval, AssetGraph, AssetRecord, ChatConversation, ChatMessage, Company, CompanyDeletionPreview,
-  CompanyDeletionResult, DiscoverItem, Finding, InterceptRule, LlmProfile, LlmProfileInput, LogEntry, McpServer, NavCounts,
-  Plan, Skill, Subscription, Task, TaskDeletionPreview, TaskDeletionResult, TaskGraph, Tool, TokenSplit, TrafficEntry
+  CompanyDeletionResult, DiscoverItem, Finding, FindingCase, FindingCaseSuggestion, FindingRetest, Goal, InterceptRule,
+  LlmProfile, LlmProfileInput, LogEntry, McpServer, McpTool, NavCounts, Plan, ProxyStatus, Report, Skill, Subscription, Task,
+  TaskDeletionPreview, TaskDeletionResult, TaskGraph, TaskSchedule, Tool, TokenSplit, TrafficEntry, TrafficEntryDetail
 } from './models';
 
 const BASE = environment.apiUrl;
@@ -51,6 +52,14 @@ export class DataService {
     return this.http.post<Company>(`${BASE}/companies`, { name, scope });
   }
 
+  addScopeRule(companyId: string, rule: { kind: string; value: string; reason?: string }): Observable<Company> {
+    return this.http.post<Company>(`${BASE}/companies/${companyId}/scope`, rule);
+  }
+
+  removeScopeRule(companyId: string, ruleId: string): Observable<Company> {
+    return this.http.delete<Company>(`${BASE}/companies/${companyId}/scope/${ruleId}`);
+  }
+
   getCompanyDeletionPreview(id: string): Observable<CompanyDeletionPreview> {
     return this.http.get<CompanyDeletionPreview>(`${BASE}/companies/${id}/deletion-preview`);
   }
@@ -87,6 +96,14 @@ export class DataService {
     return this.http.delete<TaskDeletionResult>(`${BASE}/tasks/${id}`);
   }
 
+  taskGoals(taskId: string): Observable<Goal[]> {
+    return this.http.get<Goal[]>(`${BASE}/tasks/${taskId}/goals`);
+  }
+
+  taskReport(taskId: string): Observable<Report> {
+    return this.http.get<Report>(`${BASE}/tasks/${taskId}/report`);
+  }
+
   findings(filter?: { taskId?: string; severity?: string }): Observable<Finding[]> {
     return this.http.get<Finding[]>(`${BASE}/findings`, { params: params({ task_id: filter?.taskId, severity: filter?.severity }) });
   }
@@ -95,8 +112,64 @@ export class DataService {
     return this.http.patch<Finding>(`${BASE}/findings/${id}/status`, { status });
   }
 
+  retestFinding(id: string): Observable<FindingRetest> {
+    return this.http.post<FindingRetest>(`${BASE}/findings/${id}/retest`, {});
+  }
+
+  findingRetests(id: string): Observable<FindingRetest[]> {
+    return this.http.get<FindingRetest[]>(`${BASE}/findings/${id}/retests`);
+  }
+
+  suggestDuplicateFindings(taskId: string): Observable<FindingCaseSuggestion[]> {
+    return this.http.get<FindingCaseSuggestion[]>(`${BASE}/findings/duplicates/suggest`, { params: params({ task_id: taskId }) });
+  }
+
+  mergeFindings(findingIds: string[], title: string, summary = ''): Observable<FindingCase> {
+    return this.http.post<FindingCase>(`${BASE}/findings/cases`, { findingIds, title, summary });
+  }
+
+  removeFindingFromCase(findingId: string): Observable<Finding> {
+    return this.http.delete<Finding>(`${BASE}/findings/${findingId}/case`);
+  }
+
+  findingCases(): Observable<FindingCase[]> {
+    return this.http.get<FindingCase[]>(`${BASE}/findings/cases`);
+  }
+
+  findingCase(id: string): Observable<FindingCase> {
+    return this.http.get<FindingCase>(`${BASE}/findings/cases/${id}`);
+  }
+
+  findingCaseReport(id: string): Observable<Report> {
+    return this.http.get<Report>(`${BASE}/findings/cases/${id}/report`);
+  }
+
   traffic(taskId?: string, method?: string): Observable<TrafficEntry[]> {
     return this.http.get<TrafficEntry[]>(`${BASE}/traffic`, { params: params({ task_id: taskId, method }) });
+  }
+
+  trafficDetail(id: string): Observable<TrafficEntryDetail> {
+    return this.http.get<TrafficEntryDetail>(`${BASE}/traffic/${id}`);
+  }
+
+  proxyStatus(): Observable<ProxyStatus> {
+    return this.http.get<ProxyStatus>(`${BASE}/traffic/proxy/status`);
+  }
+
+  startProxy(): Observable<ProxyStatus> {
+    return this.http.post<ProxyStatus>(`${BASE}/traffic/proxy/start`, {});
+  }
+
+  stopProxy(): Observable<ProxyStatus> {
+    return this.http.post<ProxyStatus>(`${BASE}/traffic/proxy/stop`, {});
+  }
+
+  downloadCaCert(): Observable<Blob> {
+    return this.http.get(`${BASE}/traffic/proxy/ca-cert`, { responseType: 'blob' });
+  }
+
+  exportHar(taskId?: string): Observable<object> {
+    return this.http.get<object>(`${BASE}/traffic/har`, { params: params({ task_id: taskId }) });
   }
 
   interceptRules(): Observable<InterceptRule[]> {
@@ -151,12 +224,59 @@ export class DataService {
     return this.http.get<McpServer[]>(`${BASE}/mcp`);
   }
 
+  registerMcpServer(payload: { name: string; transport: 'stdio' | 'http'; command?: string; args?: string[]; url?: string }): Observable<McpServer> {
+    return this.http.post<McpServer>(`${BASE}/mcp`, payload);
+  }
+
+  connectMcpServer(id: string): Observable<McpServer> {
+    return this.http.post<McpServer>(`${BASE}/mcp/${id}/connect`, {});
+  }
+
+  mcpTools(id: string): Observable<McpTool[]> {
+    return this.http.get<McpTool[]>(`${BASE}/mcp/${id}/tools`);
+  }
+
+  deleteMcpServer(id: string): Observable<void> {
+    return this.http.delete<void>(`${BASE}/mcp/${id}`);
+  }
+
   skills(): Observable<Skill[]> {
     return this.http.get<Skill[]>(`${BASE}/skills`);
   }
 
+  createSkill(payload: { name: string; description?: string; content?: string }): Observable<Skill> {
+    return this.http.post<Skill>(`${BASE}/skills`, payload);
+  }
+
+  updateSkill(id: string, payload: { name?: string; description?: string; content?: string }): Observable<Skill> {
+    return this.http.patch<Skill>(`${BASE}/skills/${id}`, payload);
+  }
+
+  deleteSkill(id: string): Observable<void> {
+    return this.http.delete<void>(`${BASE}/skills/${id}`);
+  }
+
   toggleSkill(id: string): Observable<Skill[]> {
     return this.http.post<Skill[]>(`${BASE}/skills/${id}/toggle`, {});
+  }
+
+  schedules(): Observable<TaskSchedule[]> {
+    return this.http.get<TaskSchedule[]>(`${BASE}/schedules`);
+  }
+
+  createSchedule(payload: {
+    companyId: string; title: string; target: string; goal: string; llmProfileId?: string | null;
+    kind: 'interval' | 'calendar'; intervalMinutes?: number; weekday?: number; timeOfDay?: string;
+  }): Observable<TaskSchedule> {
+    return this.http.post<TaskSchedule>(`${BASE}/schedules`, payload);
+  }
+
+  updateSchedule(id: string, payload: Partial<Pick<TaskSchedule, 'enabled' | 'title' | 'goal' | 'intervalMinutes' | 'weekday' | 'timeOfDay'>>): Observable<TaskSchedule> {
+    return this.http.patch<TaskSchedule>(`${BASE}/schedules/${id}`, payload);
+  }
+
+  deleteSchedule(id: string): Observable<void> {
+    return this.http.delete<void>(`${BASE}/schedules/${id}`);
   }
 
   tools(): Observable<Tool[]> {

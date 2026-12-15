@@ -33,11 +33,19 @@ export interface NavCounts {
   tasksRunning: number;
 }
 
+export interface ScopeRule {
+  id: string;
+  kind: 'domain' | 'ip' | 'cidr' | 'url';
+  value: string;
+  reason?: string;
+}
+
 export interface Company {
   id: string;
   name: string;
   assetCount: number;
   scope: string[];
+  scopeRules: ScopeRule[];
 }
 
 export interface CompanyDeletionPreview {
@@ -94,6 +102,23 @@ export interface Task {
   tokensCache: number;
 }
 
+export interface TaskSchedule {
+  id: string;
+  companyId: string;
+  title: string;
+  target: string;
+  goal: string;
+  llmProfileId?: string | null;
+  kind: 'interval' | 'calendar';
+  intervalMinutes?: number | null;
+  weekday?: number | null;
+  timeOfDay?: string | null;
+  enabled: boolean;
+  lastRunAt?: string | null;
+  nextRunAt: string;
+  runCount: number;
+}
+
 export interface TaskDeletionPreview {
   taskId: string;
   taskCode: string;
@@ -125,18 +150,78 @@ export interface Finding {
   type: string;
   evidenceCount: number;
   time: string;
+  sourceTool?: 'nmap' | 'sqlmap' | 'http_probe';
+  caseId?: string;
+}
+
+export interface Goal {
+  id: string;
+  taskId: string;
+  order: number;
+  text: string;
+  criterion: string;
+  status: 'pending' | 'met';
+  evidence: string;
+}
+
+export type RetestVerdict = 'reproduced' | 'fixed' | 'inconclusive';
+
+export interface FindingRetest {
+  id: string;
+  findingId: string;
+  verdict: RetestVerdict;
+  summary: string;
+  evidence: string;
+  command: string;
+  time: string;
+}
+
+export interface FindingCase {
+  id: string;
+  title: string;
+  summary: string;
+  status: 'open' | 'closed';
+  memberCount: number;
+  severityCounts: Record<Severity, number>;
+  createdAt: string;
+}
+
+export interface FindingCaseSuggestion {
+  findingIds: string[];
+  reason: string;
+}
+
+export interface Report {
+  markdown: string;
 }
 
 export interface TrafficEntry {
   id: string;
   time: string;
   host: string;
-  method: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
+  method: string;
   url: string;
   status: number;
   contentType: string;
   sizeBytes: number;
   flagged?: boolean;
+  durationMs?: number;
+}
+
+export interface TrafficEntryDetail extends TrafficEntry {
+  requestHeaders: Record<string, string>;
+  requestBody?: string;
+  requestBodyTruncated: boolean;
+  responseHeaders: Record<string, string>;
+  responseBody?: string;
+  responseBodyTruncated: boolean;
+}
+
+export interface ProxyStatus {
+  running: boolean;
+  port?: number;
+  pid?: number;
+  caCertAvailable: boolean;
 }
 
 export interface InterceptRule {
@@ -212,15 +297,26 @@ export interface LlmProfileInput {
 export interface McpServer {
   id: string;
   name: string;
-  transport: 'stdio' | 'http' | 'sse';
+  transport: 'stdio' | 'http';
+  command?: string | null;
+  args?: string[];
+  url?: string | null;
   toolCount: number;
   connected: boolean;
+  lastError?: string | null;
+}
+
+export interface McpTool {
+  id: string;
+  name: string;
+  description: string;
 }
 
 export interface Skill {
   id: string;
   name: string;
   description: string;
+  content: string;
   enabled: boolean;
   usedBy: number;
 }

@@ -4,7 +4,21 @@
       <h1 class="pp-h1">Live Wire</h1>
       <p class="pp-sub">The global tap &middot; every HTTP exchange the agents make, as it happens.</p>
     </div>
-    <span class="pp-chip recording"><span class="dot"></span> Recording &middot; :8788 &middot; {{ counts.all }} entries</span>
+    <div class="proxy-controls">
+      @if (proxy.running) {
+        <span class="pp-chip recording"><span class="dot"></span> Recording &middot; 127.0.0.1:{{ proxy.port }}</span>
+        <button type="button" class="pp-btn pp-btn-ghost pp-btn-sm" (click)="downloadCaCert()"><pp-icon name="shield" /> CA cert</button>
+        <button type="button" class="pp-btn pp-btn-ghost pp-btn-sm" [disabled]="proxyBusy" (click)="toggleProxy()">
+          @if (proxyBusy) { <span class="pp-spinner"></span> } Stop
+        </button>
+      } @else {
+        <span class="pp-chip">Not recording</span>
+        <button type="button" class="pp-btn pp-btn-primary pp-btn-sm" [disabled]="proxyBusy" (click)="toggleProxy()">
+          @if (proxyBusy) { <span class="pp-spinner"></span> } <pp-icon name="play" /> Start proxy
+        </button>
+      }
+      <button type="button" class="pp-btn pp-btn-ghost pp-btn-sm" (click)="exportHar()"><pp-icon name="download" /> Export HAR</button>
+    </div>
   </div>
 
   <div class="pp-stat-row stats">
@@ -127,12 +141,43 @@
                         <div><dt>Content type</dt><dd class="pp-mono">{{ t.contentType || 'unknown' }}</dd></div>
                         <div><dt>Payload</dt><dd>{{ size(t.sizeBytes) }}</dd></div>
                         <div><dt>Captured</dt><dd>{{ t.time | date: 'MMM d, y, HH:mm:ss' }}</dd></div>
+                        @if (t.durationMs !== undefined) { <div><dt>Duration</dt><dd>{{ t.durationMs }} ms</dd></div> }
                       </dl>
                       <div class="actions">
                         <button type="button" class="pp-btn pp-btn-ghost pp-btn-sm" (click)="copyUrl(t); $event.stopPropagation()"><pp-icon name="copy" /> Copy URL</button>
                         <button type="button" class="pp-btn pp-btn-ghost pp-btn-sm" (click)="copyCurl(t); $event.stopPropagation()"><pp-icon name="terminal" /> Copy as cURL</button>
                         <button type="button" class="pp-btn pp-btn-soft pp-btn-sm" (click)="filterToHost(t.host); $event.stopPropagation()"><pp-icon name="filter" /> Only {{ t.host }}</button>
                       </div>
+                      @if (loadingDetail === t.id) {
+                        <div class="detail-loading"><span class="pp-spinner"></span> Loading full request/response...</div>
+                      } @else if (detailFor(t.id); as full) {
+                        <div class="exchange">
+                          <div class="exchange-col">
+                            <span class="pp-section-label">Request headers</span>
+                            <dl class="headers">
+                              @for (h of headerEntries(full.requestHeaders); track h[0]) {
+                                <div><dt>{{ h[0] }}</dt><dd class="pp-mono">{{ h[1] }}</dd></div>
+                              }
+                            </dl>
+                            @if (full.requestBody) {
+                              <span class="pp-section-label">Request body @if (full.requestBodyTruncated) { (truncated) }</span>
+                              <pre class="body pp-mono">{{ full.requestBody }}</pre>
+                            }
+                          </div>
+                          <div class="exchange-col">
+                            <span class="pp-section-label">Response headers</span>
+                            <dl class="headers">
+                              @for (h of headerEntries(full.responseHeaders); track h[0]) {
+                                <div><dt>{{ h[0] }}</dt><dd class="pp-mono">{{ h[1] }}</dd></div>
+                              }
+                            </dl>
+                            @if (full.responseBody) {
+                              <span class="pp-section-label">Response body @if (full.responseBodyTruncated) { (truncated) }</span>
+                              <pre class="body pp-mono">{{ full.responseBody }}</pre>
+                            }
+                          </div>
+                        </div>
+                      }
                     </div>
                   </td>
                 </tr>

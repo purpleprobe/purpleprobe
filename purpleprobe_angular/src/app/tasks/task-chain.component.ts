@@ -1,7 +1,7 @@
-import { Component, Input, OnChanges } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, Input, NgZone, OnChanges, OnDestroy, QueryList, ViewChildren } from '@angular/core';
 import { DataService } from '../core/data.service';
 import { GraphEdge, GraphNode, TaskGraph } from '../core/models';
-import { GraphPoint, canvasSize, edgeCurve, nodeCenter, nodeLeft, nodeTop } from '../shared/graph-layout';
+import { GRAPH_NODE_H, GraphPoint, canvasSize, edgeCurve, nodeCenter, nodeLeft, nodeTop, stackedLayout } from '../shared/graph-layout';
 
 interface RenderEdge {
   edge: GraphEdge;
@@ -17,19 +17,28 @@ interface RenderEdge {
   templateUrl: './task-chain.component.html',
   styleUrl: './task-chain.component.scss'
 })
-export class TaskChainComponent implements OnChanges {
+export class TaskChainComponent implements OnChanges, AfterViewInit, OnDestroy {
   @Input() taskId = '';
+  @ViewChildren('nodeEl') nodeEls!: QueryList<ElementRef<HTMLElement>>;
 
   graph: TaskGraph = { nodes: [], edges: [] };
   renderEdges: RenderEdge[] = [];
   width = 0;
   height = 0;
 
-  constructor(private data: DataService) {}
+  /** Positions once real card heights are known (see fitCanvasToNodes) - left(n)/top(n) prefer these
+   *  over the static grid the moment they're available, so overlapping rows self-correct post-render. */
+  private positions = new Map<string, GraphPoint>();
+  private centers = new Map<string, GraphPoint>();
+  private resizeObserver?: ResizeObserver;
+
+  constructor(private data: DataService, private zone: NgZone) {}
 
   ngOnChanges(): void {
     this.data.taskGraph(this.taskId).subscribe(graph => {
       this.graph = graph;
+      this.positions = new Map();
+      this.centers = new Map();
       const size = canvasSize(graph.nodes);
       this.width = size.width;
       this.height = size.height;
@@ -37,12 +46,23 @@ export class TaskChainComponent implements OnChanges {
     });
   }
 
+  ngAfterViewInit(): void {
+    // Nodes render as soon as the view (re)builds its node list - re-measure every time that list
+    // changes (new task graph, nodes added/removed), not just once on first load.
+    this.nodeEls.changes.subscribe(() => this.observeNodes());
+    this.observeNodes();
+  }
+
+  ngOnDestroy(): void {
+    this.resizeObserver?.disconnect();
+  }
+
   left(n: GraphNode): number {
-    return nodeLeft(n.col);
+    return this.positions.get(n.id)?.x ?? nodeLeft(n.col);
   }
 
   top(n: GraphNode): number {
-    return nodeTop(n.row);
+    return this.positions.get(n.id)?.y ?? nodeTop(n.row);
   }
 
   icon(kind: GraphNode['kind']): string {
@@ -53,8 +73,34 @@ export class TaskChainComponent implements OnChanges {
     const from = this.graph.nodes.find(n => n.id === edge.from);
     const to = this.graph.nodes.find(n => n.id === edge.to);
     if (!from || !to) return '';
-    const a: GraphPoint = nodeCenter(from.col, from.row);
-    const b: GraphPoint = nodeCenter(to.col, to.row);
+    const a: GraphPoint = this.centers.get(from.id) ?? nodeCenter(from.col, from.row);
+    const b: GraphPoint = this.centers.get(to.id) ?? nodeCenter(to.col, to.row);
     return edgeCurve(a, b);
+  }
+
+  /** Nodes auto-size to their content (wrapped labels/detail text), so a card can render taller than
+   *  the fixed GRAPH_ROW_H grid pitch assumes, overlapping whatever sits below it in the same column.
+   *  Re-measure every node's real DOM height and re-stack the column using stackedLayout() so nothing
+   *  overlaps and the canvas grows to fit the tallest column. */
+  private observeNodes(): void {
+    this.resizeObserver?.disconnect();
+    if (typeof ResizeObserver === 'undefined' || !this.nodeEls?.length) return;
+    this.resizeObserver = new ResizeObserver(() => this.zone.run(() => this.fitCanvasToNodes()));
+    this.nodeEls.forEach(ref => this.resizeObserver!.observe(ref.nativeElement));
+    this.fitCanvasToNodes();
+  }
+
+  private fitCanvasToNodes(): void {
+    const heights = new Map<string, number>();
+    this.nodeEls.forEach((ref, i) => {
+      const node = this.graph.nodes[i];
+      if (node) heights.set(node.id, ref.nativeElement.offsetHeight || GRAPH_NODE_H);
+    });
+    const layout = stackedLayout(this.graph.nodes, heights);
+    this.positions = layout.positions;
+    this.centers = layout.centers;
+    this.width = Math.max(this.width, layout.width);
+    this.height = layout.height;
+    this.renderEdges = this.graph.edges.map(edge => ({ edge, path: this.pathFor(edge) }));
   }
 }

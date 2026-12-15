@@ -1,7 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { formatBytes } from '../core/constants';
 import { DataService } from '../core/data.service';
-import { TrafficEntry } from '../core/models';
+import { ProxyStatus, TrafficEntry, TrafficEntryDetail } from '../core/models';
 import { SeoService } from '../core/seo.service';
 import { ToastService } from '../core/toast.service';
 
@@ -24,7 +24,7 @@ const STATUS_TEXT: Record<number, string> = {
   templateUrl: './traffic.component.html',
   styleUrl: './traffic.component.scss'
 })
-export class TrafficComponent implements OnInit {
+export class TrafficComponent implements OnInit, OnDestroy {
   all: TrafficEntry[] = [];
   rows: TrafficEntry[] = [];
   method = 'all';
@@ -42,6 +42,13 @@ export class TrafficComponent implements OnInit {
   totalBytes = 0;
   maxSize = 1;
   spark: { height: number; title: string }[] = [];
+
+  // Live mitmproxy capture (Phase 4)
+  proxy: ProxyStatus = { running: false, caCertAvailable: false };
+  proxyBusy = false;
+  details = new Map<string, TrafficEntryDetail>();
+  loadingDetail: string | null = null;
+  private pollHandle: ReturnType<typeof setInterval> | null = null;
 
   constructor(private data: DataService, private seo: SeoService, private toast: ToastService) {}
 
@@ -64,6 +71,74 @@ export class TrafficComponent implements OnInit {
       this.buildSpark();
       this.refresh();
     });
+    this.refreshProxyStatus();
+    this.pollHandle = setInterval(() => this.refreshProxyStatus(), 5000);
+  }
+
+  ngOnDestroy(): void {
+    if (this.pollHandle) clearInterval(this.pollHandle);
+  }
+
+  refreshProxyStatus(): void {
+    this.data.proxyStatus().subscribe({
+      next: status => (this.proxy = status),
+      error: () => {}
+    });
+  }
+
+  toggleProxy(): void {
+    if (this.proxyBusy) return;
+    this.proxyBusy = true;
+    const call = this.proxy.running ? this.data.stopProxy() : this.data.startProxy();
+    call.subscribe({
+      next: status => {
+        this.proxyBusy = false;
+        this.proxy = status;
+        this.toast.success(status.running ? `Proxy listening on 127.0.0.1:${status.port}` : 'Proxy stopped');
+      },
+      error: err => {
+        this.proxyBusy = false;
+        this.toast.error(err.error?.detail || 'Could not change proxy state.');
+      }
+    });
+  }
+
+  downloadCaCert(): void {
+    this.data.downloadCaCert().subscribe({
+      next: blob => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'purpleprobe-mitm-ca-cert.pem';
+        a.click();
+        URL.revokeObjectURL(url);
+      },
+      error: () => this.toast.error('No CA certificate yet - start the proxy at least once first.')
+    });
+  }
+
+  exportHar(): void {
+    this.data.exportHar().subscribe({
+      next: har => {
+        const blob = new Blob([JSON.stringify(har, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'purpleprobe-traffic.har';
+        a.click();
+        URL.revokeObjectURL(url);
+        this.toast.success('HAR exported.');
+      },
+      error: () => this.toast.error("Couldn't export HAR.")
+    });
+  }
+
+  detailFor(id: string): TrafficEntryDetail | undefined {
+    return this.details.get(id);
+  }
+
+  headerEntries(headers: Record<string, string> | undefined): [string, string][] {
+    return headers ? Object.entries(headers) : [];
   }
 
   get errorCount(): number {
@@ -137,6 +212,19 @@ export class TrafficComponent implements OnInit {
 
   toggle(id: string): void {
     this.expandedId = this.expandedId === id ? null : id;
+    if (this.expandedId && !this.details.has(id)) {
+      this.loadingDetail = id;
+      this.data.trafficDetail(id).subscribe({
+        next: detail => {
+          this.details.set(id, detail);
+          if (this.loadingDetail === id) this.loadingDetail = null;
+        },
+        error: () => {
+          if (this.loadingDetail === id) this.loadingDetail = null;
+          this.toast.error("Couldn't load the full request/response.");
+        }
+      });
+    }
   }
 
   showMore(): void {

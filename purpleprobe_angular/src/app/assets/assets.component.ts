@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormControl, Validators } from '@angular/forms';
 import { DataService } from '../core/data.service';
-import { AssetKind, AssetRecord, Company, CompanyDeletionPreview } from '../core/models';
+import { AssetKind, AssetRecord, Company, CompanyDeletionPreview, ScopeRule } from '../core/models';
 import { SeoService } from '../core/seo.service';
 import { ToastService } from '../core/toast.service';
 
@@ -44,6 +44,11 @@ export class AssetsComponent implements OnInit {
     name: ['', Validators.required],
     scope: this.fb.nonNullable.array<FormControl<string>>([])
   });
+
+  // Inline "add to scope" control, keyed by company id (only one open at a time in practice).
+  addingScopeFor: string | null = null;
+  scopeDraft: Record<string, string> = {};
+  savingScope = false;
 
   constructor(private data: DataService, private seo: SeoService, private toast: ToastService, private fb: FormBuilder) {}
 
@@ -91,7 +96,7 @@ export class AssetsComponent implements OnInit {
     const { name, scope } = this.form.getRawValue();
     const scopeRules = scope
       .filter(v => v.trim())
-      .map(value => ({ kind: /^\d+\.\d+\.\d+\.\d+/.test(value) ? 'ip' : 'domain', value: value.trim() }));
+      .map(value => ({ kind: this.guessScopeKind(value.trim()), value: value.trim() }));
     this.data.createCompany(name, scopeRules).subscribe({
       next: () => {
         this.creating = false;
@@ -104,6 +109,58 @@ export class AssetsComponent implements OnInit {
         this.toast.error("Couldn't add the company. Please try again.");
       }
     });
+  }
+
+  /** Best-effort kind inference from a free-text scope entry - the operator never has to pick a kind by hand. */
+  private guessScopeKind(value: string): string {
+    if (/^\d+\.\d+\.\d+\.\d+\/\d+$/.test(value)) return 'cidr';
+    if (/^\d+\.\d+\.\d+\.\d+$/.test(value)) return 'ip';
+    if (/^https?:\/\//i.test(value)) return 'url';
+    return 'domain';
+  }
+
+  openScopeAdd(companyId: string): void {
+    this.addingScopeFor = companyId;
+    this.scopeDraft[companyId] = this.scopeDraft[companyId] ?? '';
+  }
+
+  cancelScopeAdd(): void {
+    this.addingScopeFor = null;
+  }
+
+  submitScopeAdd(company: Company): void {
+    const raw = (this.scopeDraft[company.id] ?? '').trim();
+    if (!raw) return;
+    this.savingScope = true;
+    this.data.addScopeRule(company.id, { kind: this.guessScopeKind(raw), value: raw }).subscribe({
+      next: updated => {
+        this.savingScope = false;
+        this.scopeDraft[company.id] = '';
+        this.addingScopeFor = null;
+        this.applyCompanyUpdate(updated);
+        this.toast.success('Added to scope.');
+      },
+      error: err => {
+        this.savingScope = false;
+        this.toast.error(err.error?.detail || "Couldn't add that to scope.");
+      }
+    });
+  }
+
+  removeScope(company: Company, rule: ScopeRule): void {
+    this.data.removeScopeRule(company.id, rule.id).subscribe({
+      next: updated => {
+        this.applyCompanyUpdate(updated);
+        this.toast.success('Removed from scope.');
+      },
+      error: err => {
+        this.toast.error(err.error?.detail || "Couldn't remove that from scope (requires admin/owner role).");
+      }
+    });
+  }
+
+  private applyCompanyUpdate(updated: Company): void {
+    this.companies = this.companies.map(c => (c.id === updated.id ? updated : c));
   }
 
   confirmDelete(company: Company): void {

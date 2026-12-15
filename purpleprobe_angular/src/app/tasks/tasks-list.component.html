@@ -4,8 +4,41 @@
       <h1 class="pp-h1">Missions</h1>
       <p class="pp-sub">{{ all.length }} mission{{ all.length === 1 ? '' : 's' }} &middot; goal-driven engagements the planner and worker agents are running.</p>
     </div>
-    <button type="button" class="pp-btn pp-btn-primary" (click)="openForm()"><pp-icon name="zap" /> Launch mission</button>
+    <div class="head-actions">
+      <button type="button" class="pp-btn pp-btn-ghost" (click)="toggleSchedules()"><pp-icon name="calendar" /> Recurring {{ showSchedules ? '' : '(' + schedules.length + ')' }}</button>
+      <button type="button" class="pp-btn pp-btn-primary" (click)="openForm()"><pp-icon name="zap" /> Launch mission</button>
+    </div>
   </div>
+
+  @if (showSchedules) {
+    <div class="pp-card pp-card-pad schedules-panel">
+      <div class="panel-head">
+        <h2 class="pp-h2">Recurring missions</h2>
+        <button type="button" class="pp-btn pp-btn-ghost pp-btn-sm" (click)="openScheduleForm()"><pp-icon name="plus" /> New schedule</button>
+      </div>
+      <div class="pp-table-wrap">
+        <table class="pp-table">
+          <thead><tr><th>Title</th><th>Target</th><th>Cadence</th><th>Next run</th><th>Runs</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            @for (s of schedules; track s.id) {
+              <tr>
+                <td><strong>{{ s.title }}</strong></td>
+                <td class="pp-mono">{{ s.target }}</td>
+                <td>{{ scheduleSummary(s) }}</td>
+                <td>{{ s.nextRunAt | date:'MMM d, HH:mm':'UTC' }} UTC</td>
+                <td class="num">{{ s.runCount }}</td>
+                <td><button type="button" class="pp-toggle" [class.on]="s.enabled" (click)="toggleScheduleEnabled(s)" [attr.aria-pressed]="s.enabled" aria-label="Toggle schedule"></button></td>
+                <td><button type="button" class="pp-btn pp-btn-ghost pp-btn-sm" (click)="deleteSchedule(s.id)"><pp-icon name="trash" /></button></td>
+              </tr>
+            }
+            @empty {
+              <tr><td colspan="7"><pp-empty icon="calendar" title="No recurring missions yet" text="Schedule a mission to run on a repeating interval or at a fixed time." /></td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
 
   <div class="toolbar">
     <label class="search-box">
@@ -79,6 +112,62 @@
           <button type="button" class="pp-btn pp-btn-ghost" (click)="showForm = false">Cancel</button>
           <button type="submit" class="pp-btn pp-btn-primary" [disabled]="form.invalid || creating">
             @if (creating) { <span class="pp-spinner"></span> } Create task
+          </button>
+        </div>
+      </form>
+    </pp-modal>
+  }
+
+  @if (showScheduleForm) {
+    <pp-modal title="Schedule a recurring mission" (close)="showScheduleForm = false">
+      <form [formGroup]="scheduleForm" (ngSubmit)="submitSchedule()" class="task-form">
+        <div class="field">
+          <label class="pp-label">Company</label>
+          <select class="pp-select" formControlName="companyId">
+            @for (c of companies; track c.id) { <option [value]="c.id">{{ c.name }}</option> }
+          </select>
+        </div>
+        <div class="field">
+          <label class="pp-label">Title</label>
+          <input class="pp-input" type="text" formControlName="title" placeholder="e.g. Weekly storefront sweep" />
+        </div>
+        <div class="field">
+          <label class="pp-label">Target</label>
+          <input class="pp-input pp-mono" type="text" formControlName="target" placeholder="e.g. nimbus-retail.com" />
+        </div>
+        <div class="field">
+          <label class="pp-label">Goal</label>
+          <textarea class="pp-textarea" formControlName="goal" placeholder="What should the agent try to achieve every time this fires?"></textarea>
+        </div>
+        <div class="field">
+          <label class="pp-label">Cadence</label>
+          <select class="pp-select" formControlName="kind">
+            <option value="interval">Every N minutes</option>
+            <option value="calendar">At a fixed time (UTC)</option>
+          </select>
+        </div>
+        @if (scheduleForm.value.kind === 'interval') {
+          <div class="field">
+            <label class="pp-label">Interval (minutes)</label>
+            <input class="pp-input" type="number" min="5" formControlName="intervalMinutes" />
+          </div>
+        } @else {
+          <div class="field">
+            <label class="pp-label">Day of week</label>
+            <select class="pp-select" formControlName="weekday">
+              <option [ngValue]="null">Every day</option>
+              @for (d of weekdayLabels; track d; let i = $index) { <option [ngValue]="i">{{ d }}</option> }
+            </select>
+          </div>
+          <div class="field">
+            <label class="pp-label">Time of day (UTC, HH:MM)</label>
+            <input class="pp-input pp-mono" type="text" formControlName="timeOfDay" placeholder="09:00" />
+          </div>
+        }
+        <div class="actions">
+          <button type="button" class="pp-btn pp-btn-ghost" (click)="showScheduleForm = false">Cancel</button>
+          <button type="submit" class="pp-btn pp-btn-primary" [disabled]="scheduleForm.invalid || savingSchedule">
+            @if (savingSchedule) { <span class="pp-spinner"></span> } Schedule
           </button>
         </div>
       </form>

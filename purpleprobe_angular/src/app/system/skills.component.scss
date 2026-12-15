@@ -3,3 +3,8 @@
 .skill-row .body { flex: 1; min-width: 0; }
 .skill-row .row { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
 .skill-row p { font-size: 0.84rem; color: var(--pp-g600); margin-top: 0.3rem; line-height: 1.55; }
+.content-preview { font-size: 0.78rem; color: var(--pp-g600); background: var(--pp-g050, var(--pp-g100)); border-radius: var(--pp-r-md); padding: 0.6rem 0.8rem; margin-top: 0.5rem; max-height: 120px; overflow-y: auto; white-space: pre-wrap; }
+.row-actions { display: flex; align-items: center; gap: 0.4rem; flex: none; }
+.skill-form { display: flex; flex-direction: column; gap: 0.9rem; }
+.skill-form textarea { min-height: 140px; }
+.skill-form .actions { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 0.4rem; }

@@ -1,7 +1,35 @@
 .head-actions { display: flex; gap: 0.6rem; }
 .kind-tabs { margin-bottom: 1.1rem; }
 .kind-tabs .pp-chip { margin-left: 0.1rem; }
-.scope-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.scope-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+
+.scope-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.chip-remove {
+  display: inline-flex;
+  align-items: center;
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.6;
+  cursor: pointer;
+  padding: 0;
+  line-height: 0;
+
+  &:hover { opacity: 1; color: #ef4444; }
+}
+
+.scope-add-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+
+  .pp-input-sm { width: 180px; padding: 0.25rem 0.5rem; font-size: 0.85rem; }
+}
 
 .company-form { display: flex; flex-direction: column; gap: 1rem; }
 .scope-rows { display: flex; flex-direction: column; gap: 0.5rem; }

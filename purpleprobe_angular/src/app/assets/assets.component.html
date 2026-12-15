@@ -28,7 +28,31 @@
               <tr>
                 <td><strong>{{ c.name }}</strong></td>
                 <td class="num">{{ c.assetCount }}</td>
-                <td><div class="scope-chips">@for (s of c.scope; track s) { <span class="pp-chip pp-mono">{{ s }}</span> }</div></td>
+                <td>
+                  <div class="scope-chips">
+                    @for (s of c.scopeRules; track s.id) {
+                      <span class="pp-chip pp-mono scope-chip">
+                        {{ s.value }}
+                        <button type="button" class="chip-remove" (click)="removeScope(c, s)" title="Remove from scope" aria-label="Remove from scope"><pp-icon name="x" /></button>
+                      </span>
+                    }
+                    @if (addingScopeFor === c.id) {
+                      <span class="scope-add-inline">
+                        <input
+                          class="pp-input pp-mono pp-input-sm"
+                          type="text"
+                          [(ngModel)]="scopeDraft[c.id]"
+                          placeholder="e.g. api.example.com"
+                          (keydown.enter)="submitScopeAdd(c)"
+                        />
+                        <button type="button" class="pp-btn pp-btn-ghost pp-btn-icon pp-btn-sm" (click)="submitScopeAdd(c)" [disabled]="savingScope" title="Add" aria-label="Confirm add"><pp-icon name="check" /></button>
+                        <button type="button" class="pp-btn pp-btn-ghost pp-btn-icon pp-btn-sm" (click)="cancelScopeAdd()" title="Cancel" aria-label="Cancel"><pp-icon name="x" /></button>
+                      </span>
+                    } @else {
+                      <button type="button" class="pp-btn pp-btn-ghost pp-btn-icon pp-btn-sm" (click)="openScopeAdd(c.id)" title="Add a host/IP/URL to this company's scope" aria-label="Add to scope"><pp-icon name="plus" /></button>
+                    }
+                  </div>
+                </td>
                 <td class="actions-col">
                   <button
                     type="button"

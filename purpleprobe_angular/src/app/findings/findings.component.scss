@@ -1,4 +1,5 @@
 .stat-grid { margin-bottom: 1.1rem; }
+.view-tabs { margin-bottom: 1.1rem; }
 .stat {
   padding: 0.9rem 1rem; text-align: left; cursor: pointer; border: 1px solid var(--pp-border); transition: border-color 0.12s ease, box-shadow 0.12s ease;
   display: flex; flex-direction: column; gap: 0.25rem;
@@ -11,9 +12,17 @@
   &.low strong { color: var(--pp-low); }
 }
 
-.toolbar { display: flex; margin-bottom: 1rem; }
+.toolbar { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 1rem; }
 .search-box { display: flex; align-items: center; gap: 0.5rem; width: min(360px, 100%); padding: 0 0.8rem; height: 38px; border-radius: var(--pp-r-md); border: 1.5px solid var(--pp-border-strong); color: var(--pp-g400); background: var(--pp-surface);
   input { flex: 1; border: 0; background: none; outline: none; font-size: 0.86rem; color: var(--pp-ink); } }
+.selected-note { white-space: nowrap; }
 
 tr.hl { background: var(--pp-accent-tint); }
 .pp-table td div.pp-muted { margin-top: 0.15rem; max-width: 360px; }
+.select-col { width: 32px; text-align: center; }
+.actions-col { width: 120px; text-align: right; }
+
+.merge-form { display: flex; flex-direction: column; gap: 1rem; min-width: 420px; }
+.merge-form .field { display: flex; flex-direction: column; gap: 0.35rem; }
+.merge-form textarea { resize: vertical; font-family: inherit; }
+.merge-form .actions { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 0.4rem; }

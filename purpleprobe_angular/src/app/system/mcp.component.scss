@@ -1,0 +1,6 @@
+.err { color: var(--pp-critical); font-size: 0.78rem; margin-top: 0.2rem; }
+.row-actions { display: flex; gap: 0.4rem; }
+.mcp-form { display: flex; flex-direction: column; gap: 0.9rem; }
+.mcp-form .actions { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 0.4rem; }
+.tool-list { display: flex; flex-direction: column; gap: 0.7rem; max-height: 420px; overflow-y: auto; }
+.tool-row p { font-size: 0.82rem; color: var(--pp-g600); margin-top: 0.15rem; }

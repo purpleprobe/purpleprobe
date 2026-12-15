@@ -3,6 +3,11 @@
   input { flex: 1; border: 0; background: none; outline: none; font-size: 0.86rem; color: var(--pp-ink); } }
 .status-tabs { border-bottom: 0; }
 
+.head-actions { display: flex; align-items: center; gap: 0.6rem; }
+
+.schedules-panel { margin-bottom: 1.2rem; }
+.schedules-panel .panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.8rem; }
+
 .task-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1rem; }
 .task-card { display: flex; flex-direction: column; gap: 0.6rem; color: inherit; transition: border-color 0.12s ease, box-shadow 0.12s ease; }
 .task-card:hover { border-color: var(--pp-g400); box-shadow: var(--pp-shadow-md); }

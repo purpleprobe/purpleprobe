@@ -99,6 +99,21 @@ dt { font-family: var(--pp-font-mono); font-size: 0.62rem; font-weight: 600; let
 dd { margin: 0.15rem 0 0; font-size: 0.86rem; color: var(--pp-ink); overflow-wrap: anywhere; }
 .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 
+.proxy-controls { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+
+.detail-loading { display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; color: var(--pp-g400); }
+
+.exchange { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-top: 0.3rem; }
+.exchange-col { display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; }
+.exchange-col .headers { display: flex; flex-direction: column; gap: 0.25rem; margin: 0 0 0.3rem; }
+.exchange-col .headers div { display: flex; gap: 0.5rem; font-size: 0.76rem; }
+.exchange-col .headers dt { flex: none; min-width: 120px; color: var(--pp-g400); text-transform: none; letter-spacing: 0; font-weight: 600; }
+.exchange-col .headers dd { margin: 0; word-break: break-all; }
+.exchange-col .body {
+  max-height: 260px; overflow: auto; font-size: 0.76rem; padding: 0.6rem 0.7rem; border-radius: var(--pp-r-md);
+  background: var(--pp-solid); color: var(--pp-solid-fg); white-space: pre-wrap; word-break: break-all; margin: 0;
+}
+
 .foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.8rem 1.2rem; border-top: 1px solid var(--pp-border); font-size: 0.8rem; }
 
 @media (max-width: 760px) {
