@@ -29,6 +29,29 @@ version as a network service, AGPL §13 requires you to offer its users the corr
   bad LLM response can never steer execution outside scope or break the task. The LLM also writes the
   agent's narration after each action from the real tool output, and answers chat messages. Without a
   working API key a canned message is used and the reason is shown in the chat and System > Logs.
+- **Real, since Phase 2 (scoped-down vs. ARTEX's autonomous versions - see each docstring for exactly
+  what's cut):**
+  - **Goal decomposition** (`app/engine/orchestrator.py _decompose_goals`/`_evaluate_goals`): at task
+    start, a working LLM profile breaks the goal into 3-6 `Goal` rows with a pass/fail criterion each
+    (`GET /tasks/{id}/goals`); after every action the LLM re-evaluates which are now conclusively met from
+    the real evidence gathered, and the task finishes as soon as every sub-goal is met (not just on the
+    action budget or an explicit "finish"). Without a working profile, a task simply has no sub-goals and
+    behaves exactly as in Phase 1 (budget/"finish" only).
+  - **Finding retest** (`POST /findings/{id}/retest`, `app/engine/orchestrator.py retest_finding`):
+    re-runs the finding's exact original check for real and records a reproduced/fixed/inconclusive
+    verdict; a `fixed` verdict auto-flips the finding's status. Without a working LLM profile a
+    conservative heuristic is used that can declare `reproduced` but never `fixed` on its own (a clean
+    negative result alone isn't proof of a fix) - matching ARTEX's own retester.go rule. A guard "ask"/
+    "deny" verdict on the re-run fails closed with 409/403 instead of auto-resuming (a standalone retest
+    isn't part of a task tick, so it can't be approved from the Approvals page the way a task action can).
+  - **Finding case grouping** (`GET /findings/duplicates/suggest`, `POST /findings/cases`,
+    `app/engine/orchestrator.py suggest_duplicate_findings`): the LLM suggests likely-duplicate groups
+    within one task's un-cased findings with a reason; nothing is merged until the operator confirms via
+    `POST /findings/cases` - unlike ARTEX's agent/finding_cases.go, which merges autonomously using
+    evidence-browsing tools this engine doesn't have.
+  - **Report export** (`GET /tasks/{id}/report`, `GET /findings/cases/{id}/report`,
+    `app/services/reports.py`): a deterministic Markdown document (sub-goals, findings, discovery log, or
+    case members/summary) - not an LLM-authored historical-consolidation report.
 - **Simulated:** this is still a single action per planning turn, not a full multi-turn tool-calling
   conversation - the model can't ask follow-up questions mid-action or chain several tool calls before
   reporting back. Traffic capture has a working data model + ingestion endpoint but no mitmproxy process is
@@ -148,6 +171,9 @@ the sqlmap action fails closed (`tool_not_installed`) and is logged, not silentl
   trigger them unless you've added a custom Intercept rule.
 - **Findings** and **Discover** hold the actual evidence (open ports, the sqlmap verdict, missing security
   headers) - read those, not just the chat narration, to judge real results.
+- **Overview tab** shows the task's sub-goal checklist (if an LLM profile was configured) and a "Retest"
+  button per finding; **Report tab** exports the task as Markdown. **Exposures** (the cross-task findings
+  page) adds a "Cases" view, select-and-merge for duplicate findings, and a per-finding retest button too.
 
 ## Run with Docker Compose (production shape: Postgres + Redis + worker + sandbox)
 
@@ -174,7 +200,9 @@ Works against both the SQLite dev fallback and Postgres - no model uses a Postgr
 Note: `app/main.py`'s dev SQLite auto-create only runs `CREATE TABLE IF NOT EXISTS` (`Base.metadata.
 create_all`) - it adds missing *tables*, not missing *columns* on a `dev.db` created by an older version
 of a table. If `dev.db` predates a model change (e.g. the `approvals.action_json`/`consumed` columns added
-for the Phase 1 planner), either run `alembic upgrade head` against it or delete `dev.db` and restart.
+for the Phase 1 planner, or the `goals`/`finding_cases`/`finding_retests` tables and `findings.case_id`/
+`source_tool`/`source_command` columns added for Phase 2), either run `alembic upgrade head` against it or
+delete `dev.db` and restart.
 
 ## Multi-tenancy
 
@@ -184,8 +212,14 @@ for the Phase 1 planner), either run `alembic upgrade head` against it or delete
   so IDs can't be enumerated to discover other orgs' data either.
 - `Company` is a different thing from `Organization`: it's the *target* being pentested (what the
   Angular Assets page calls "company"), scoped under one `Organization`. One org can define several
-  companies with their own scope rules (domains/IPs/endpoints) - only assets/traffic matching that scope
-  are ever touched by the engine.
+  companies with their own scope rules (domain/ip/cidr/url) - only assets/traffic matching that scope
+  are ever touched by the engine. Scope can be set at company creation (`POST /companies`) and edited
+  anytime after (`POST`/`DELETE /companies/{id}/scope[/{rule_id}]`, the latter needs admin/owner) - every
+  value is validated the same way a task target is (rejects shell metacharacters; `cidr` is checked as a
+  real CIDR range), see `app/schemas/targets.ScopeRuleIn`.
+  Host matching is subdomain-only in one direction: a scope entry covers itself and its subdomains, not
+  its parent domain or unrelated hosts - `apiv1.example.com` in scope does **not** also cover
+  `example.com`; list both explicitly if you need them.
 - Roles: `owner` > `admin` > `operator` (see `app/api/deps.require_role`). Signup's first user is always
   `owner`.
 

@@ -101,10 +101,71 @@ class FindingOut(CamelModel):
     type: str
     evidence_count: int
     time: datetime
+    source_tool: str | None = None
+    case_id: str | None = None
 
 
 class FindingStatusUpdate(CamelModel):
     status: str  # pending|confirmed|ignored|fixed
+
+
+class GoalOut(CamelModel):
+    id: str
+    task_id: str
+    order: int
+    text: str
+    criterion: str
+    status: str  # pending|met
+    evidence: str
+
+
+class FindingRetestOut(CamelModel):
+    id: str
+    finding_id: str
+    verdict: str  # reproduced|fixed|inconclusive
+    summary: str
+    evidence: str
+    command: str
+    time: datetime
+
+
+class FindingCaseOut(CamelModel):
+    id: str
+    title: str
+    summary: str
+    status: str  # open|closed
+    member_count: int
+    severity_counts: SeverityCounts
+    created_at: datetime
+
+
+class FindingCaseMergeIn(CamelModel):
+    finding_ids: list[str]
+    title: str
+    summary: str = ""
+
+    @field_validator("finding_ids")
+    @classmethod
+    def validate_finding_ids(cls, v: list[str]) -> list[str]:
+        if len(set(v)) < 2:
+            raise ValueError("A case needs at least 2 distinct findings - merging a single finding does nothing")
+        return v
+
+    @field_validator("title")
+    @classmethod
+    def validate_title(cls, v: str) -> str:
+        if not v.strip() or len(v) > 255:
+            raise ValueError("Title must be between 1 and 255 characters")
+        return v.strip()
+
+
+class FindingCaseSuggestion(CamelModel):
+    finding_ids: list[str]
+    reason: str
+
+
+class ReportOut(CamelModel):
+    markdown: str
 
 
 class DiscoverItemOut(CamelModel):

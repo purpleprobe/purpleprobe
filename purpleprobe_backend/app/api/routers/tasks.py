@@ -9,11 +9,12 @@ from app.core.tenancy import get_owned_or_404
 from app.db.base import get_db
 from app.db.models.agents import LlmProfile, ToolRun
 from app.db.models.chat import Conversation, Message
-from app.db.models.tasks import DiscoverItem, Finding, Task
+from app.db.models.tasks import DiscoverItem, Finding, Goal, Task
 from app.db.models.tenancy import Organization, User
 from app.engine.orchestrator import MAX_ACTIONS, enqueue_task_tick
-from app.schemas.tasks import TaskCreate, TaskDeletionPreview, TaskDeletionResult, TaskOut, TaskStatusUpdate
-from app.services.mapping import severity_counts_for, task_out
+from app.schemas.tasks import GoalOut, ReportOut, TaskCreate, TaskDeletionPreview, TaskDeletionResult, TaskOut, TaskStatusUpdate
+from app.services.mapping import goal_out, report_out, severity_counts_for, task_out
+from app.services.reports import task_report_markdown
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
 security_logger = logging.getLogger("security")
@@ -45,6 +46,26 @@ async def list_tasks(org: Organization = Depends(get_current_org), db: AsyncSess
 async def get_task(task_id: str, org: Organization = Depends(get_current_org), db: AsyncSession = Depends(get_db)) -> TaskOut:
     task = await get_owned_or_404(db, Task, task_id, org.id)
     return await _task_response(db, task)
+
+
+@router.get("/{task_id}/goals", response_model=list[GoalOut])
+async def list_task_goals(task_id: str, org: Organization = Depends(get_current_org), db: AsyncSession = Depends(get_db)) -> list[GoalOut]:
+    """Empty when the task had no LLM profile at start (app/engine/orchestrator.py _decompose_goals) -
+    the task still runs fine, it just has no sub-goal checklist, only the action budget."""
+    await get_owned_or_404(db, Task, task_id, org.id)
+    rows = (await db.execute(select(Goal).where(Goal.task_id == task_id).order_by(Goal.order))).scalars().all()
+    return [goal_out(g) for g in rows]
+
+
+@router.get("/{task_id}/report", response_model=ReportOut)
+async def get_task_report(task_id: str, org: Organization = Depends(get_current_org), db: AsyncSession = Depends(get_db)) -> ReportOut:
+    """Backs the task detail page's Report tab export - a deterministic Markdown document, not an
+    LLM-authored one (see app/services/reports.py)."""
+    task = await get_owned_or_404(db, Task, task_id, org.id)
+    findings = (await db.execute(select(Finding).where(Finding.task_id == task_id))).scalars().all()
+    goals = (await db.execute(select(Goal).where(Goal.task_id == task_id).order_by(Goal.order))).scalars().all()
+    items = (await db.execute(select(DiscoverItem).where(DiscoverItem.task_id == task_id))).scalars().all()
+    return report_out(task_report_markdown(task, findings=findings, goals=goals, discover_items=items))
 
 
 @router.post("", response_model=TaskOut, status_code=201)

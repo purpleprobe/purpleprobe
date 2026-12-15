@@ -5,6 +5,6 @@ from app.db.models.billing import Plan, Subscription  # noqa: F401
 from app.db.models.chat import Conversation, Message  # noqa: F401
 from app.db.models.guardrails import Approval, InterceptRule, LogEntry  # noqa: F401
 from app.db.models.targets import Asset, Company, ScopeRule  # noqa: F401
-from app.db.models.tasks import DiscoverItem, Finding, Task  # noqa: F401
+from app.db.models.tasks import DiscoverItem, Finding, FindingCase, FindingRetest, Goal, Task  # noqa: F401
 from app.db.models.tenancy import Invite, Organization, User  # noqa: F401
 from app.db.models.traffic import TrafficEntry  # noqa: F401

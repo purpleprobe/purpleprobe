@@ -11,13 +11,16 @@ from app.db.models.agents import Agent, LlmProfile, McpServer, Skill, Tool
 from app.db.models.chat import Conversation, Message
 from app.db.models.guardrails import Approval, InterceptRule, LogEntry
 from app.db.models.targets import Asset, Company
-from app.db.models.tasks import DiscoverItem, Finding, Task
+from app.db.models.tasks import DiscoverItem, Finding, FindingCase, FindingRetest, Goal, Task
 from app.db.models.traffic import TrafficEntry
 from app.schemas.agents import AgentOut, LlmProfileOut, McpServerOut, SkillOut, ToolOut
 from app.schemas.chat import ChatConversationOut, ChatMessageOut
 from app.schemas.guardrails import ApprovalOut, InterceptRuleOut, LogEntryOut
 from app.schemas.targets import AssetOut, CompanyOut, ScopeRuleOut
-from app.schemas.tasks import DiscoverItemOut, FindingOut, SeverityCounts, TaskOut, TaskProgress
+from app.schemas.tasks import (
+    DiscoverItemOut, FindingCaseOut, FindingOut, FindingRetestOut, GoalOut, ReportOut, SeverityCounts,
+    TaskOut, TaskProgress,
+)
 from app.schemas.traffic import TrafficEntryOut
 
 
@@ -66,7 +69,36 @@ def finding_out(finding: Finding, *, task_code: str) -> FindingOut:
         id=finding.id, task_id=finding.task_id, task_code=task_code, severity=finding.severity,
         name=finding.name, summary=finding.summary, asset=finding.asset, status=finding.status,
         type=finding.type, evidence_count=finding.evidence_count, time=finding.created_at,
+        source_tool=finding.source_tool, case_id=finding.case_id,
     )
+
+
+def goal_out(goal: Goal) -> GoalOut:
+    return GoalOut(
+        id=goal.id, task_id=goal.task_id, order=goal.order, text=goal.text,
+        criterion=goal.criterion, status=goal.status, evidence=goal.evidence,
+    )
+
+
+def finding_retest_out(retest: FindingRetest) -> FindingRetestOut:
+    return FindingRetestOut(
+        id=retest.id, finding_id=retest.finding_id, verdict=retest.verdict,
+        summary=retest.summary, evidence=retest.evidence, command=retest.command, time=retest.created_at,
+    )
+
+
+def finding_case_out(case: FindingCase, *, members: list[Finding] | None = None) -> FindingCaseOut:
+    rows = members if members is not None else (case.members or [])
+    return FindingCaseOut(
+        id=case.id, title=case.title, summary=case.summary, status=case.status,
+        member_count=len(rows),
+        severity_counts=SeverityCounts(**{k: v for k, v in severity_counts_for(rows).items()}),
+        created_at=case.created_at,
+    )
+
+
+def report_out(markdown: str) -> ReportOut:
+    return ReportOut(markdown=markdown)
 
 
 def discover_item_out(item: DiscoverItem) -> DiscoverItemOut:
