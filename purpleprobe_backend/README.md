@@ -49,6 +49,23 @@ http://127.0.0.1:8787/docs for the interactive API docs.
 With `USE_BACKGROUND_QUEUE=false` (the `.env.example` default), task ticks run in-process via
 `asyncio.create_task` instead of needing Redis/arq - good enough to try the whole flow locally.
 
+### Using a local nmap install (SANDBOX_MODE=local)
+
+There is no nmap path setting in `.env`; in local mode the backend looks for `nmap` on your `PATH`
+(`app/engine/tools/sandbox.py`). To use a machine-installed nmap:
+
+1. Install nmap from https://nmap.org and set `SANDBOX_MODE=local` in `.env` (dev only - no isolation).
+   `SANDBOX_IMAGE` and `DOCKER_HOST` are ignored in this mode.
+2. Add the nmap install folder to your `PATH`. On Windows (default install location), in PowerShell:
+   ```powershell
+   [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path","User") + ";C:\Program Files (x86)\Nmap", "User")
+   ```
+3. Reopen your terminal/IDE (running processes don't see `PATH` changes) and check `nmap --version`.
+4. Restart the backend (`uvicorn app.main:app`, and the worker if you run one).
+
+If nmap isn't found, the run is logged as unavailable ("'nmap' is not installed or not on PATH") and a
+simulated placeholder asset is recorded instead of a real scan.
+
 ## Run with Docker Compose (production shape: Postgres + Redis + worker + sandbox)
 
 ```bash
