@@ -79,6 +79,10 @@ def _run_local_sync(command: list[str], timeout: int) -> ToolResult:
     # Search PATH plus the running interpreter's own Scripts/bin dir, so pip-installed console
     # scripts (e.g. sqlmap) are found even when the venv isn't activated.
     search_path = os.path.dirname(sys.executable) + os.pathsep + os.environ.get("PATH", "")
+    # Windows: also try nmap's default install dirs, since a running process may not see a fresh PATH edit.
+    for var in ("ProgramFiles(x86)", "ProgramFiles"):
+        if os.environ.get(var):
+            search_path += os.pathsep + os.path.join(os.environ[var], "Nmap")
     binary = shutil.which(command[0], path=search_path)
     if binary is None:
         return ToolResult(None, "", f"'{command[0]}' is not installed or not on PATH", error="tool_not_installed")

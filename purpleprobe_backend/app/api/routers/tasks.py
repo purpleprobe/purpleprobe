@@ -11,7 +11,7 @@ from app.db.models.agents import LlmProfile, ToolRun
 from app.db.models.chat import Conversation, Message
 from app.db.models.tasks import DiscoverItem, Finding, Task
 from app.db.models.tenancy import Organization, User
-from app.engine.orchestrator import enqueue_task_tick
+from app.engine.orchestrator import MAX_ACTIONS, enqueue_task_tick
 from app.schemas.tasks import TaskCreate, TaskDeletionPreview, TaskDeletionResult, TaskOut, TaskStatusUpdate
 from app.services.mapping import severity_counts_for, task_out
 
@@ -55,7 +55,7 @@ async def create_task(
     task = Task(
         org_id=org.id, code=make_task_code(payload.title), title=payload.title,
         company_id=payload.company_id, target=payload.target, goal=payload.goal,
-        llm_profile_id=payload.llm_profile_id, status="queued", progress_done=0, progress_total=4,
+        llm_profile_id=payload.llm_profile_id, status="queued", progress_done=0, progress_total=MAX_ACTIONS,
     )
     db.add(task)
     await db.commit()

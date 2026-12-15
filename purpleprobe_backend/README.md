@@ -15,14 +15,29 @@ version as a network service, AGPL §13 requires you to offer its users the corr
 - **Real:** multi-tenant auth/orgs, scope/target management, tasks/findings/chat/approvals/logs data
   model and APIs, the guard/intercept pipeline (every tool command is checked against the org's rules
   before it runs), Stripe billing (checkout + webhook), and - when Docker is reachable - actual `nmap` and
-  `sqlmap` execution in a sandboxed container per run (see `app/engine/tools/sandbox.py`). On a machine
-  without Docker, `SANDBOX_MODE=local` runs the binaries directly on the host instead if they're on PATH
-  (nmap from nmap.org, `pip install sqlmap`) - dev only, since that skips container isolation.
-- **Simulated:** the task "agent loop" itself is a deterministic heuristic (recon step, then a web-check
-  step) rather than a full autonomous LLM planner; the LLM client (`app/engine/llm/client.py`) is wired
-  and used for chat replies when an org configures a working LlmProfile key, with a canned fallback
-  otherwise. Traffic capture has a working data model + ingestion endpoint but no mitmproxy process is
+  `sqlmap` execution in a sandboxed container per run (see `app/engine/tools/sandbox.py`), plus an
+  in-process `http_probe` HTTP GET (`app/engine/tools/http_probe.py`) that needs no Docker/local binary.
+  On a machine without Docker, `SANDBOX_MODE=local` runs the binaries directly on the host instead if
+  they're on PATH (nmap from nmap.org, `pip install sqlmap`) - dev only, since that skips container
+  isolation.
+- **Real, since Phase 1:** each task action is chosen by the LLM (`app/engine/orchestrator.py
+  _decide_next_action`, using the task's LlmProfile, else the org's active profile) from a small fixed
+  catalog - `nmap`, `sqlmap`, `http_probe`, or `finish` - given the goal, the company's scope rules, and
+  what has already run, up to `MAX_ACTIONS` (5) actions per task. Every proposed target is checked against
+  the company's scope rules before anything runs; an out-of-scope or unparsable response is rejected and
+  the engine falls back to a fixed deterministic order (`nmap` -> `sqlmap` -> `http_probe`) instead, so a
+  bad LLM response can never steer execution outside scope or break the task. The LLM also writes the
+  agent's narration after each action from the real tool output, and answers chat messages. Without a
+  working API key a canned message is used and the reason is shown in the chat and System > Logs.
+- **Simulated:** this is still a single action per planning turn, not a full multi-turn tool-calling
+  conversation - the model can't ask follow-up questions mid-action or chain several tool calls before
+  reporting back. Traffic capture has a working data model + ingestion endpoint but no mitmproxy process is
   started yet - an addon script could post to `POST /api/traffic` later (see `app/core/config.py`).
+- A task runs its actions in one go (`progress 0/5 -> up to 5/5`, fewer if the planner stops early) and
+  then closes itself. If a guard rule asks for approval, the task pauses; approving the request in the
+  Approvals page resumes with that *exact* action (no re-prompting the LLM); denying it tells the planner
+  what was rejected so it picks something else. Pausing/resuming a task by hand also continues from where
+  it stopped.
 - When Docker isn't reachable (and local mode isn't enabled), tool execution fails closed and is logged as
   unavailable rather than
   faking a result - except nmap, which records one clearly-tagged (`extra.simulated: true`) placeholder
@@ -87,6 +102,11 @@ alembic upgrade head
 ```
 
 Works against both the SQLite dev fallback and Postgres - no model uses a Postgres-only column type.
+
+Note: `app/main.py`'s dev SQLite auto-create only runs `CREATE TABLE IF NOT EXISTS` (`Base.metadata.
+create_all`) - it adds missing *tables*, not missing *columns* on a `dev.db` created by an older version
+of a table. If `dev.db` predates a model change (e.g. the `approvals.action_json`/`consumed` columns added
+for the Phase 1 planner), either run `alembic upgrade head` against it or delete `dev.db` and restart.
 
 ## Multi-tenancy
 

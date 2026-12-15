@@ -8,6 +8,7 @@ from app.db.base import get_db
 from app.db.models.guardrails import Approval
 from app.db.models.tasks import Task
 from app.db.models.tenancy import Organization
+from app.engine.orchestrator import enqueue_task_tick
 from app.schemas.guardrails import ApprovalDecision, ApprovalOut
 from app.services.mapping import approval_out
 
@@ -31,7 +32,12 @@ async def decide_approval(
 ) -> ApprovalOut:
     approval = await get_owned_or_404(db, Approval, approval_id, org.id)
     approval.status = "approved" if payload.approve else "denied"
+    task = await db.get(Task, approval.task_id)
+    resume = task is not None and task.status == "paused"
+    if resume:
+        task.status = "running"
     await db.commit()
     await db.refresh(approval)
-    task = await db.get(Task, approval.task_id)
+    if resume:
+        await enqueue_task_tick(task.id, task.org_id)
     return approval_out(approval, task_code=task.code)
