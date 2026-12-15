@@ -23,9 +23,12 @@ against guardrails you control before it runs.
 - [Architecture](#architecture)
 - [Repository layout](#repository-layout)
 - [Installation](#installation)
+  - [Quick start (recommended)](#quick-start-recommended)
+  - [Troubleshooting](#troubleshooting)
   - [Backend (FastAPI)](#backend-fastapi)
   - [Frontend (Angular)](#frontend-angular)
   - [Run everything together](#run-everything-together)
+- [Accounts and login](#accounts-and-login)
 - [Configuration reference](#configuration-reference)
 - [Production notes](#production-notes)
 - [Contributing](#contributing)
@@ -171,11 +174,55 @@ NOTICE                   Attribution for upstream works and third-party material
 
 ## Installation
 
+### Quick start (recommended)
+
+```bash
+git clone <repo-url> purpleprobe && cd purpleprobe
+python setup.py
+```
+
+`setup.py` works on Windows, macOS and Linux and needs only Python 3.12+ and Node.js. It creates the backend
+virtual environment, installs backend and frontend dependencies, and creates `purpleprobe_backend/.env` with
+freshly generated `JWT_SECRET`, `ENCRYPTION_KEY` and database password. It is safe to re-run: it never
+overwrites values you already set. Useful flags: `--skip-frontend`, `--skip-backend`, `--env-only`.
+
+Then start the two servers (the script prints these too):
+
+```bash
+# Terminal 1 - API (Windows: .venv\Scripts\activate)
+cd purpleprobe_backend && source .venv/bin/activate && uvicorn app.main:app --reload --port 8787
+
+# Terminal 2 - web UI
+cd purpleprobe_angular && npm start
+```
+
+Open <http://localhost:4200> and use **Sign up** to create your organization and its first user.
+
+Prefer Docker for the whole backend (Postgres, Redis, API, worker, sandbox)?
+
+```bash
+python setup.py --env-only
+cd purpleprobe_backend && docker compose up -d --build
+```
+
+The sections below describe the same steps manually.
+
+### Troubleshooting
+
+| Symptom | Fix |
+| --- | --- |
+| `Invalid ENCRYPTION_KEY format` / `ENCRYPTION_KEY is still the placeholder` | `.env` still has the example placeholder. Run `python setup.py`, or generate one: `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"` |
+| `.env.example` not found | Restore it from the repository (`git restore purpleprobe_backend/.env.example`), or re-clone |
+| Browser shows CORS or network errors | Start the backend first, and make sure the frontend origin is in `CORS_ORIGINS` in `.env` |
+| `ng` / `npm start` fails on old Node | Use Node.js 20.19+, 22.12+ or 24+ |
+| Tool runs fail with a Docker error | Install and start Docker, or for development only set `SANDBOX_MODE=local` (needs `nmap`/`sqlmap` on PATH) |
+| Port 8787 or 4200 already in use | Change the port: `uvicorn ... --port <n>` / `npm start -- --port <n>` (update `apiUrl` in `src/environments/environment.ts` if you move the API) |
+
 ### Prerequisites
 
 | Tool | Version | Needed for |
 | --- | --- | --- |
-| Python | 3.12 | Backend |
+| Python | 3.12+ | Backend |
 | Node.js | 20.19+, 22.12+ or 24+ (npm included) | Frontend (Angular 20) |
 | Docker + Docker Compose | recent | Real nmap/sqlmap execution and the production-shaped backend stack (optional for local dev) |
 
@@ -194,9 +241,10 @@ source .venv/bin/activate
 
 pip install -r requirements.txt
 
-# Windows: copy .env.example .env      macOS / Linux: cp .env.example .env
+# Create .env (Windows PowerShell: Copy-Item .env.example .env | cmd: copy .env.example .env)
 cp .env.example .env
-# Edit .env: set JWT_SECRET and ENCRYPTION_KEY (see Configuration reference for how to generate them)
+# Then set JWT_SECRET and ENCRYPTION_KEY - easiest is `python ../setup.py --env-only`,
+# which fills in the placeholders for you (or see Configuration reference to generate them by hand).
 
 uvicorn app.main:app --reload --port 8787
 ```
@@ -209,7 +257,7 @@ uvicorn app.main:app --reload --port 8787
 
 ```bash
 cd purpleprobe_backend
-cp .env.example .env          # set JWT_SECRET and ENCRYPTION_KEY first
+cp .env.example .env          # or run `python ../setup.py --env-only` to also generate the secrets
 docker compose build
 docker compose up -d
 ```
@@ -264,6 +312,78 @@ cd purpleprobe_angular && npm start
 ```
 
 Then browse to <http://localhost:4200>.
+
+## Accounts and login
+
+There is **no default admin user**. Every account is created through the API, and the database starts with no
+users. The first person to **Sign up** creates a new organization (the tenant) and becomes its `owner`.
+
+### What signup writes to the database
+
+`POST /api/auth/signup` runs in a single transaction and inserts rows into these tables:
+
+| Table | Row created | Key columns |
+| --- | --- | --- |
+| `organizations` | The tenant | `id` (UUID), `name`, `slug` (unique, derived from the name), `status` = `trialing` |
+| `users` | The first user | `id` (UUID), `org_id` (FK to the organization), `email` (unique), `hashed_password` (bcrypt, never the plain text), `name`, `role` = `owner`, `is_active` = `true`, `last_login_at` |
+| `agents`, `intercept_rules` | Default agents and starter guardrail rules for the new org | `org_id` |
+
+Passwords must be at least 12 characters and include an uppercase letter, a lowercase letter, a digit and a
+special character. Emails are unique across the whole system, so a second signup with the same email returns
+`409`. Signup and login are rate limited to 5 requests per minute per client.
+
+Create an account from the UI (**Sign up** at <http://localhost:4200>) or directly through the API
+(JSON keys are camelCase):
+
+```bash
+curl -X POST http://127.0.0.1:8787/api/auth/signup \
+  -H "Content-Type: application/json" \
+  -d '{"orgName":"Acme Security","name":"Ada Admin","email":"ada@example.com","password":"Str0ng!Passphrase"}'
+```
+
+### What login does
+
+1. `POST /api/auth/login` with `{"email": "...", "password": "..."}` looks up the row in `users` by `email`.
+2. The password is checked against `hashed_password` with bcrypt. Unknown emails and wrong passwords both
+   return the same `401 Incorrect email or password`. A disabled user (`is_active = false`) gets `403`.
+3. On success `last_login_at` is updated and the API returns an **access token** (default 12 hours) and a
+   **refresh token** (default 30 days). Both are JWTs signed with `JWT_SECRET` that carry the user id and the
+   organization id.
+4. The web app sends `Authorization: Bearer <access token>` on every request. Every query is then filtered by
+   that organization id, so tenants cannot see each other's data. `POST /api/auth/refresh` exchanges a refresh
+   token for a new pair, and `GET /api/auth/me` returns the current user.
+
+Because tokens are signed with `JWT_SECRET`, changing it signs everyone out. Changing `ENCRYPTION_KEY` does not
+affect logins, only stored LLM API keys.
+
+### Inspecting users in the database
+
+With the default SQLite setup the data is in the `dev.db` file, created in the directory you started `uvicorn`
+from. Without the `sqlite3` CLI you can query it with Python (the password hash is intentionally not selected):
+
+```bash
+python -c "import sqlite3; c=sqlite3.connect('dev.db'); print(c.execute('select u.email,u.role,u.is_active,o.name from users u join organizations o on o.id=u.org_id').fetchall())"
+```
+
+With Docker Compose (Postgres):
+
+```bash
+docker compose exec postgres psql -U purpleprobe -d purpleprobe -c "select email, role, is_active from users;"
+```
+
+### Current limitations
+
+- Only the signup flow creates users. The `invites` table exists, but there are no invite endpoints yet, so a
+  second user in the same organization can only be added by inserting rows manually.
+- There is no password-reset flow. To reset a password, generate a bcrypt hash with the backend's own helper
+  and update the row, for example from `purpleprobe_backend` with the venv active:
+
+  ```bash
+  python -c "from app.core.security import hash_password; print(hash_password('New!Passphrase123'))"
+  ```
+
+  then `update users set hashed_password = '<hash>' where email = 'ada@example.com';`.
+- To disable a user without deleting them, set `is_active` to `false`.
 
 ## Configuration reference
 
