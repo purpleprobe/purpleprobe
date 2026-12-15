@@ -5,11 +5,22 @@ API exist so a small mitmproxy addon script (posting captured exchanges to POST 
 later. Spelled out in README under "What's stubbed for v1".
 """
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 import warnings
 
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Resolve .env next to the backend package so it loads no matter which directory the server is started from.
+ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
+
+PLACEHOLDER_PREFIXES = ("GENERATE_", "CHANGE_THIS")
+
+SETUP_HINT = (
+    "Run `python setup.py` from the repository root to generate all secrets automatically, "
+    "or copy .env.example to .env and fill them in by hand."
+)
 
 
 # Known insecure secrets that should never be used in production
@@ -24,7 +35,7 @@ INSECURE_SECRETS = {
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(env_file=ENV_FILE, env_file_encoding="utf-8", extra="ignore")
 
     app_name: str = "PurpleProbe API"
     environment: Literal["development", "production", "test"] = "development"
@@ -84,7 +95,7 @@ class Settings(BaseSettings):
     def validate_jwt_secret(cls, v: str, info) -> str:
         """Validate JWT secret strength and warn about insecure defaults."""
         # Allow insecure secrets in development/test, but warn
-        if v in INSECURE_SECRETS:
+        if v in INSECURE_SECRETS or v.startswith(PLACEHOLDER_PREFIXES):
             env = info.data.get("environment", "development")
             if env == "production":
                 raise ValueError(
@@ -126,6 +137,11 @@ class Settings(BaseSettings):
             digest = hashlib.sha256(self.jwt_secret.encode("utf-8")).digest()
             self.encryption_key = base64.urlsafe_b64encode(digest).decode("utf-8")
 
+        if self.encryption_key.startswith(PLACEHOLDER_PREFIXES):
+            raise ValueError(
+                "ENCRYPTION_KEY is still the placeholder from .env.example. " + SETUP_HINT
+            )
+
         # Validate encryption key is valid Fernet key format
         try:
             from cryptography.fernet import Fernet
@@ -135,7 +151,7 @@ class Settings(BaseSettings):
             raise ValueError(
                 f"Invalid ENCRYPTION_KEY format. Must be a valid Fernet key. "
                 f"Generate one with: python -c \"from cryptography.fernet import Fernet; "
-                f"print(Fernet.generate_key().decode())\". Error: {e}"
+                f"print(Fernet.generate_key().decode())\". Error: {e}. {SETUP_HINT}"
             )
 
         # Warn if using SQLite in production

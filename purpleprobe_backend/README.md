@@ -31,11 +31,15 @@ version as a network service, AGPL §13 requires you to offer its users the corr
 
 ## Run locally (no Docker needed)
 
+Easiest: run `python setup.py` from the repository root (it creates the venv, installs dependencies and
+generates the secrets in `.env`). Manual steps:
+
 ```bash
 python -m venv .venv
 .venv\Scripts\activate        # Windows; use `source .venv/bin/activate` on macOS/Linux
 pip install -r requirements.txt
-copy .env.example .env        # DATABASE_URL defaults to sqlite+aiosqlite:///./dev.db
+copy .env.example .env        # macOS/Linux: cp .env.example .env
+python ../setup.py --env-only # fills JWT_SECRET / ENCRYPTION_KEY / POSTGRES_PASSWORD placeholders
 uvicorn app.main:app --reload --port 8787
 ```
 
@@ -48,6 +52,7 @@ With `USE_BACKGROUND_QUEUE=false` (the `.env.example` default), task ticks run i
 ## Run with Docker Compose (production shape: Postgres + Redis + worker + sandbox)
 
 ```bash
+python ../setup.py --env-only   # creates .env with generated secrets (compose requires it)
 docker compose build
 docker compose up -d
 docker compose run --rm api alembic upgrade head   # first run only; the api image also runs this on boot
