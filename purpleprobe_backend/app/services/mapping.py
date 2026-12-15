@@ -7,19 +7,19 @@ quietly leaking a stored secret or silently returning a stale computed value.
 from collections import Counter
 
 from app.core.crypto import decrypt_secret, mask_secret
-from app.db.models.agents import Agent, LlmProfile, McpServer, Skill, Tool
+from app.db.models.agents import Agent, LlmProfile, McpServer, McpTool, Skill, Tool
 from app.db.models.chat import Conversation, Message
 from app.db.models.guardrails import Approval, InterceptRule, LogEntry
 from app.db.models.targets import Asset, Company
-from app.db.models.tasks import DiscoverItem, Finding, FindingCase, FindingRetest, Goal, Task
+from app.db.models.tasks import DiscoverItem, Finding, FindingCase, FindingRetest, Goal, Task, TaskSchedule
 from app.db.models.traffic import TrafficEntry
-from app.schemas.agents import AgentOut, LlmProfileOut, McpServerOut, SkillOut, ToolOut
+from app.schemas.agents import AgentOut, LlmProfileOut, McpServerOut, McpToolOut, SkillOut, ToolOut
 from app.schemas.chat import ChatConversationOut, ChatMessageOut
 from app.schemas.guardrails import ApprovalOut, InterceptRuleOut, LogEntryOut
 from app.schemas.targets import AssetOut, CompanyOut, ScopeRuleOut
 from app.schemas.tasks import (
     DiscoverItemOut, FindingCaseOut, FindingOut, FindingRetestOut, GoalOut, ReportOut, SeverityCounts,
-    TaskOut, TaskProgress,
+    TaskOut, TaskProgress, TaskScheduleOut,
 )
 from app.schemas.traffic import TrafficEntryDetailOut, TrafficEntryOut
 
@@ -165,11 +165,31 @@ def llm_profile_out(profile: LlmProfile) -> LlmProfileOut:
 
 
 def mcp_server_out(server: McpServer) -> McpServerOut:
-    return McpServerOut(id=server.id, name=server.name, transport=server.transport, tool_count=server.tool_count, connected=server.connected)
+    return McpServerOut(
+        id=server.id, name=server.name, transport=server.transport, command=server.command,
+        args=list(server.args or []), url=server.url, tool_count=server.tool_count,
+        connected=server.connected, last_error=server.last_error,
+    )
+
+
+def mcp_tool_out(tool: McpTool) -> McpToolOut:
+    return McpToolOut(id=tool.id, name=tool.name, description=tool.description)
 
 
 def skill_out(skill: Skill) -> SkillOut:
-    return SkillOut(id=skill.id, name=skill.name, description=skill.description, enabled=skill.enabled, used_by=skill.used_by)
+    return SkillOut(
+        id=skill.id, name=skill.name, description=skill.description, content=skill.content,
+        enabled=skill.enabled, used_by=skill.used_by,
+    )
+
+
+def task_schedule_out(sched: TaskSchedule) -> TaskScheduleOut:
+    return TaskScheduleOut(
+        id=sched.id, company_id=sched.company_id, title=sched.title, target=sched.target, goal=sched.goal,
+        llm_profile_id=sched.llm_profile_id, kind=sched.kind, interval_minutes=sched.interval_minutes,
+        weekday=sched.weekday, time_of_day=sched.time_of_day, enabled=sched.enabled,
+        last_run_at=sched.last_run_at, next_run_at=sched.next_run_at, run_count=sched.run_count,
+    )
 
 
 def tool_out(tool: Tool, *, calls_today: int) -> ToolOut:
@@ -177,6 +197,7 @@ def tool_out(tool: Tool, *, calls_today: int) -> ToolOut:
         id=tool.id, name=tool.name, category=tool.category, description=tool.description,
         dangerous=tool.dangerous, calls_today=calls_today,
     )
+
 
 
 def chat_conversation_out(conv: Conversation, *, last_message: str, last_time) -> ChatConversationOut:

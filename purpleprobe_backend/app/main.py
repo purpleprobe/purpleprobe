@@ -1,4 +1,6 @@
 """PurpleProbe API entrypoint. Run with: uvicorn app.main:app --reload"""
+import asyncio
+import contextlib
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -7,13 +9,14 @@ from slowapi.errors import RateLimitExceeded
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.api.routers import (
-    agents, approvals, auth, billing, chat, discover, findings, intercept, llm, logs, mcp, skills,
+    agents, approvals, auth, billing, chat, discover, findings, intercept, llm, logs, mcp, schedules, skills,
     targets, tasks, tools, traffic,
 )
 from app.core.config import get_settings
 from app.core.rate_limit import limiter, rate_limit_exceeded_handler
 from app.db.base import AsyncSessionLocal, Base, engine
 from app.db.seed import seed_global_tools
+from app.engine.scheduler import run_scheduler_loop
 
 settings = get_settings()
 
@@ -26,7 +29,11 @@ async def lifespan(_app: FastAPI):
             await conn.run_sync(Base.metadata.create_all)
     async with AsyncSessionLocal() as db:
         await seed_global_tools(db)
+    scheduler_task = asyncio.create_task(run_scheduler_loop())
     yield
+    scheduler_task.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await scheduler_task
 
 
 app = FastAPI(title=settings.app_name, lifespan=lifespan)
@@ -72,6 +79,7 @@ app.include_router(agents.router, prefix=API_PREFIX)
 app.include_router(llm.router, prefix=API_PREFIX)
 app.include_router(mcp.router, prefix=API_PREFIX)
 app.include_router(skills.router, prefix=API_PREFIX)
+app.include_router(schedules.router, prefix=API_PREFIX)
 app.include_router(tools.router, prefix=API_PREFIX)
 app.include_router(intercept.router, prefix=API_PREFIX)
 app.include_router(approvals.router, prefix=API_PREFIX)

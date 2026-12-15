@@ -18,6 +18,7 @@ import shutil
 import subprocess
 import sys
 from dataclasses import dataclass
+from pathlib import Path
 
 from app.core.config import get_settings
 
@@ -83,6 +84,10 @@ def _run_local_sync(command: list[str], timeout: int) -> ToolResult:
     for var in ("ProgramFiles(x86)", "ProgramFiles"):
         if os.environ.get(var):
             search_path += os.pathsep + os.path.join(os.environ[var], "Nmap")
+    # nuclei has no installer/apt package on Windows - README documents unzipping a GitHub release
+    # binary into <repo>/tools/nuclei/ (sibling of this project's own app/ dir), so look there too.
+    project_root = Path(__file__).resolve().parents[3]
+    search_path += os.pathsep + str(project_root / "tools" / "nuclei")
     binary = shutil.which(command[0], path=search_path)
     if binary is None:
         return ToolResult(None, "", f"'{command[0]}' is not installed or not on PATH", error="tool_not_installed")

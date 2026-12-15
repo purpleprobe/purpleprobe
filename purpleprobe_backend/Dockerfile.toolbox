@@ -1,10 +1,11 @@
-# The container image app/engine/tools/sandbox.py launches to actually run nmap/sqlmap. One image, not
-# one per tool, so there's only one thing to pull/rebuild - the orchestrator passes the full command
-# (binary + args) as the container's command, see app/engine/tools/nmap_tool.py, sqlmap_tool.py and
-# Settings.sandbox_image. Network access is granted per-run by the sandbox, never host networking.
+# The container image app/engine/tools/sandbox.py launches to actually run nmap/sqlmap/nuclei. One image,
+# not one per tool, so there's only one thing to pull/rebuild - the orchestrator passes the full command
+# (binary + args) as the container's command, see app/engine/tools/nmap_tool.py, sqlmap_tool.py,
+# nuclei_tool.py and Settings.sandbox_image. Network access is granted per-run by the sandbox, never host
+# networking.
 FROM kalilinux/kali-rolling
 
-RUN apt-get update && apt-get install -y --no-install-recommends nmap sqlmap ca-certificates \
+RUN apt-get update && apt-get install -y --no-install-recommends nmap sqlmap nuclei ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
 RUN useradd -m -u 10001 scanner

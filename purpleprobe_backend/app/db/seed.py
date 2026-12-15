@@ -13,6 +13,8 @@ GLOBAL_TOOLS: list[dict] = [
     {"name": "nmap", "category": "Recon", "description": "Port and service discovery.", "dangerous": False, "runner": "nmap"},
     {"name": "sqlmap", "category": "Web", "description": "Automated SQL injection detection and exploitation.", "dangerous": True, "runner": "sqlmap"},
     {"name": "http_probe", "category": "Recon", "description": "Single HTTP GET to inspect status/headers for common web misconfigurations.", "dangerous": False, "runner": "http_probe"},
+    {"name": "nuclei", "category": "Web", "description": "Template-based vulnerability scanner (CVEs, misconfigurations, exposed panels, default credentials).", "dangerous": False, "runner": "nuclei"},
+    {"name": "mcp", "category": "Connectors", "description": "Calls a tool discovered from a connected MCP server (System > Connectors).", "dangerous": False, "runner": "mcp"},
     {"name": "nikto", "category": "Web", "description": "Web server misconfiguration scanner.", "dangerous": False, "runner": None},
     {"name": "hydra", "category": "Credentials", "description": "Online password guessing against login forms and services.", "dangerous": True, "runner": None},
     {"name": "curl", "category": "Network", "description": "Raw HTTP requests for manual probing.", "dangerous": False, "runner": None},

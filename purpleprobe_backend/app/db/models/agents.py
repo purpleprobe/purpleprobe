@@ -42,19 +42,50 @@ class LlmProfile(IdMixin, OrgScopedMixin, TimestampMixin, Base):
 
 
 class McpServer(IdMixin, OrgScopedMixin, TimestampMixin, Base):
+    """A Model Context Protocol server this org's planner can discover tools from and call (consumption
+    only - PurpleProbe does not also expose itself as an MCP server, unlike ARTEX's mcp_server.go).
+    command/args are for transport="stdio" (a local process this API spawns - command execution, hence
+    admin-only in app/api/routers/mcp.py); url is for transport="http"."""
+
     __tablename__ = "mcp_servers"
 
     name: Mapped[str] = mapped_column(String(160), nullable=False)
-    transport: Mapped[str] = mapped_column(String(10), nullable=False)  # stdio|http|sse
+    transport: Mapped[str] = mapped_column(String(10), nullable=False)  # stdio|http
+    command: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    args: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     tool_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     connected: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    tools: Mapped[list["McpTool"]] = relationship(back_populates="server", cascade="all, delete-orphan")
+
+
+class McpTool(IdMixin, TimestampMixin, Base):
+    """One tool discovered from an McpServer's tools/list response (app/engine/mcp/client.py), refreshed
+    every time the operator reconnects that server. Fed into the planner's native tool-calling catalog
+    alongside nmap/sqlmap/http_probe/nuclei (app/engine/orchestrator.py)."""
+
+    __tablename__ = "mcp_tools"
+
+    mcp_server_id: Mapped[str] = mapped_column(String(36), ForeignKey("mcp_servers.id", ondelete="CASCADE"), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    input_schema: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+
+    server: Mapped["McpServer"] = relationship(back_populates="tools")
 
 
 class Skill(IdMixin, OrgScopedMixin, TimestampMixin, Base):
+    """A Markdown capability package. When enabled, its content is folded verbatim into the planner's
+    system prompt for every task (app/engine/orchestrator.py) - scoped down from ARTEX's per-agent skill
+    binding (skills/*.md + agent-specific tool_ids-style binding) to one org-wide on/off switch per skill."""
+
     __tablename__ = "skills"
 
     name: Mapped[str] = mapped_column(String(160), nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    content: Mapped[str] = mapped_column(Text, nullable=False, default="")
     enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     used_by: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 

@@ -6,8 +6,14 @@ Goal/FindingCase/FindingRetest are the Phase 2 workflow additions (app/engine/or
 - Goal: one sub-goal the task's goal was decomposed into, with its own pass/fail criterion.
 - FindingCase: an operator-confirmed group of findings judged to be the same underlying issue.
 - FindingRetest: one verification run against an already-recorded finding (reproduced/fixed/inconclusive).
+
+TaskSchedule is the Phase 5 recurring-mission addition (app/engine/scheduler.py): a template the
+background poller turns into a brand new Task every time it fires - scoped down from ARTEX's 6 trigger
+types (scheduler.go) to the two time-based ones (interval/calendar).
 """
-from sqlalchemy import Boolean, ForeignKey, Integer, String, Text
+from datetime import datetime
+
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -18,6 +24,7 @@ SEVERITIES = ("critical", "high", "medium", "low")
 FINDING_STATUSES = ("pending", "confirmed", "ignored", "fixed")
 GOAL_STATUSES = ("pending", "met")
 FINDING_CASE_STATUSES = ("open", "closed")
+SCHEDULE_KINDS = ("interval", "calendar")
 RETEST_VERDICTS = ("reproduced", "fixed", "inconclusive")
 
 
@@ -125,3 +132,26 @@ class FindingRetest(IdMixin, OrgScopedMixin, TimestampMixin, Base):
     command: Mapped[str] = mapped_column(Text, nullable=False, default="")
 
     finding: Mapped["Finding"] = relationship(back_populates="retests")
+
+
+class TaskSchedule(IdMixin, OrgScopedMixin, TimestampMixin, Base):
+    """A recurring mission template. The poller (app/engine/scheduler.py) creates a real new Task from
+    this exact definition every time it fires - the same as submitting the "Launch mission" form - and
+    advances next_run_at. kind="interval" fires every interval_minutes from the last run; kind="calendar"
+    fires at time_of_day (UTC, "HH:MM") on weekday (0=Monday..6=Sunday, None=every day)."""
+
+    __tablename__ = "task_schedules"
+
+    company_id: Mapped[str] = mapped_column(String(36), ForeignKey("companies.id", ondelete="CASCADE"), nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    target: Mapped[str] = mapped_column(String(255), nullable=False)
+    goal: Mapped[str] = mapped_column(Text, nullable=False)
+    llm_profile_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("llm_profiles.id", ondelete="SET NULL"), nullable=True)
+    kind: Mapped[str] = mapped_column(String(10), nullable=False, default="interval")  # interval|calendar
+    interval_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    weekday: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 0=Monday..6=Sunday; None=every day (calendar only)
+    time_of_day: Mapped[str | None] = mapped_column(String(5), nullable=True)  # "HH:MM", UTC (calendar only)
+    enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    last_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    next_run_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    run_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
