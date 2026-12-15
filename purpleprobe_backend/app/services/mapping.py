@@ -16,17 +16,21 @@ from app.db.models.traffic import TrafficEntry
 from app.schemas.agents import AgentOut, LlmProfileOut, McpServerOut, SkillOut, ToolOut
 from app.schemas.chat import ChatConversationOut, ChatMessageOut
 from app.schemas.guardrails import ApprovalOut, InterceptRuleOut, LogEntryOut
-from app.schemas.targets import AssetOut, CompanyOut
+from app.schemas.targets import AssetOut, CompanyOut, ScopeRuleOut
 from app.schemas.tasks import DiscoverItemOut, FindingOut, SeverityCounts, TaskOut, TaskProgress
 from app.schemas.traffic import TrafficEntryOut
 
 
 def company_out(company: Company) -> CompanyOut:
+    rules = company.scope_rules if company.scope_rules is not None else []
     return CompanyOut(
         id=company.id,
         name=company.name,
         asset_count=len(company.assets) if company.assets is not None else 0,
-        scope=[rule.value for rule in company.scope_rules] if company.scope_rules is not None else [],
+        scope=[rule.value for rule in rules],
+        scope_rules=[
+            ScopeRuleOut(id=rule.id, kind=rule.kind, value=rule.value, reason=rule.reason) for rule in rules
+        ],
     )
 
 

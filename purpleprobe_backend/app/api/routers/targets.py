@@ -10,7 +10,7 @@ from app.db.models.targets import Asset, Company, ScopeRule
 from app.db.models.tasks import Task, Finding
 from app.db.models.tenancy import Organization, User
 from app.schemas.targets import (
-    AssetOut, CompanyCreate, CompanyOut, CompanyDeletionPreview, CompanyDeletionResult
+    AssetOut, CompanyCreate, CompanyOut, CompanyDeletionPreview, CompanyDeletionResult, ScopeRuleIn
 )
 from app.services.mapping import asset_out, company_out
 
@@ -40,6 +40,39 @@ async def create_company(
     await db.flush()
     for rule in payload.scope:
         db.add(ScopeRule(company_id=company.id, kind=rule.kind, value=rule.value, reason=rule.reason))
+    await db.commit()
+    await db.refresh(company, attribute_names=["assets", "scope_rules"])
+    return company_out(company)
+
+
+@router.post("/companies/{company_id}/scope", response_model=CompanyOut, status_code=201)
+async def add_scope_rule(
+    company_id: str, payload: ScopeRuleIn, org: Organization = Depends(get_current_org),
+    _user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db),
+) -> CompanyOut:
+    """Scope can only otherwise be set at company creation (POST /companies) - this is the fix for that,
+    so an operator doesn't have to recreate a company just to test one more host."""
+    company = await get_owned_or_404(db, Company, company_id, org.id)
+    existing = (
+        await db.execute(select(ScopeRule).where(ScopeRule.company_id == company.id, ScopeRule.value == payload.value))
+    ).scalar_one_or_none()
+    if existing is not None:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="That value is already in this company's scope")
+    db.add(ScopeRule(company_id=company.id, kind=payload.kind, value=payload.value, reason=payload.reason))
+    await db.commit()
+    await db.refresh(company, attribute_names=["assets", "scope_rules"])
+    return company_out(company)
+
+
+@router.delete("/companies/{company_id}/scope/{rule_id}", response_model=CompanyOut, dependencies=[Depends(require_role("admin"))])
+async def remove_scope_rule(
+    company_id: str, rule_id: str, org: Organization = Depends(get_current_org), db: AsyncSession = Depends(get_db),
+) -> CompanyOut:
+    company = await get_owned_or_404(db, Company, company_id, org.id)
+    rule = await db.get(ScopeRule, rule_id)
+    if rule is None or rule.company_id != company.id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scope rule not found")
+    await db.delete(rule)
     await db.commit()
     await db.refresh(company, attribute_names=["assets", "scope_rules"])
     return company_out(company)

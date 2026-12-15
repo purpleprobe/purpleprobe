@@ -64,11 +64,17 @@ http://127.0.0.1:8787/docs for the interactive API docs.
 With `USE_BACKGROUND_QUEUE=false` (the `.env.example` default), task ticks run in-process via
 `asyncio.create_task` instead of needing Redis/arq - good enough to try the whole flow locally.
 
-### Using a local nmap install (SANDBOX_MODE=local)
+### Using local nmap/sqlmap installs (SANDBOX_MODE=local)
 
-There is no nmap path setting in `.env`; in local mode the backend looks for `nmap` on your `PATH`
-(`app/engine/tools/sandbox.py`). To use a machine-installed nmap:
+In `SANDBOX_MODE=docker` (the default) both tools are already baked into the sandbox image
+(`Dockerfile.toolbox` installs `nmap sqlmap` via `apt-get`) - nothing to do. This section is only for
+`SANDBOX_MODE=local`, the dev-only fallback that runs the binaries directly on the host (no Docker,
+no container isolation) - see `app/engine/tools/sandbox.py`. There's no path setting for either tool in
+`.env`; the backend looks for each binary fresh on every call (`shutil.which`, searching `PATH` plus the
+running Python's own `Scripts`/`bin` folder) - so installing one never needs a backend restart, only a
+new terminal if you change `PATH` itself (step 2 below).
 
+**nmap:**
 1. Install nmap from https://nmap.org and set `SANDBOX_MODE=local` in `.env` (dev only - no isolation).
    `SANDBOX_IMAGE` and `DOCKER_HOST` are ignored in this mode.
 2. Add the nmap install folder to your `PATH`. On Windows (default install location), in PowerShell:
@@ -76,10 +82,72 @@ There is no nmap path setting in `.env`; in local mode the backend looks for `nm
    [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path","User") + ";C:\Program Files (x86)\Nmap", "User")
    ```
 3. Reopen your terminal/IDE (running processes don't see `PATH` changes) and check `nmap --version`.
-4. Restart the backend (`uvicorn app.main:app`, and the worker if you run one).
 
 If nmap isn't found, the run is logged as unavailable ("'nmap' is not installed or not on PATH") and a
 simulated placeholder asset is recorded instead of a real scan.
+
+**sqlmap:**
+1. `pip install sqlmap` in the backend venv (`.venv\Scripts\activate` first). Unlike nmap this needs no
+   `PATH` edit - pip installs its console script straight into `.venv\Scripts\sqlmap.exe` (or `.venv/bin/
+   sqlmap`), which is exactly where the lookup above already searches first.
+2. Verify with `sqlmap --version` or `--version --batch`. Without `--batch` it may print "Press Enter to
+   continue..." (an update-check prompt waiting on stdin) - harmless, and irrelevant to the app, since
+   every real invocation (`app/engine/tools/sqlmap_tool.py`) always passes `--batch`, which auto-answers
+   every such prompt instead of hanging.
+
+If sqlmap isn't found, the action is logged as `tool_not_installed` and no injection result is recorded
+for that run (nothing is fabricated).
+
+### Your first task: a walkthrough
+
+The engine currently has three tools the LLM can pick between per action: `nmap` (port/service scan),
+`sqlmap` (SQL injection check against one URL), and `http_probe` (one HTTP GET, checked for missing
+security headers/misconfigurations) - up to `MAX_ACTIONS` (5) actions per task, see "What's real vs
+simulated" above. It does **not** do endpoint discovery, authenticated/signup flows, or directory brute
+forcing yet - write the goal and scope around what it can actually do, not around what you want it to
+eventually do.
+
+**1. Add an LLM profile first (System > LLM).** Without one, every action falls back to a fixed
+`nmap -> sqlmap -> http_probe` order with canned (non-AI) commentary - still functional, just not
+AI-driven. Add a profile (e.g. vendor `Anthropic`, a real model id for your account), save the API key,
+and click **Activate**.
+
+**2. Add every host you want tested to the company's scope.** Host matching only allows *subdomains
+under* a listed host, not sideways to a different host or up to its apex - e.g. having
+`apiv1.example.com` in scope does **not** cover `example.com` or vice-versa. List every exact host you
+intend to target, either at creation (Assets > Add company) or anytime after with the "+" control on
+that company's Scope cell (`POST /companies/{id}/scope` - removing one requires admin/owner,
+`DELETE /companies/{id}/scope/{rule_id}`).
+- Example: testing both `https://example.com/login` and the `apiv1.example.com` API needs **two** scope
+  rows: `example.com` and `apiv1.example.com`.
+
+**3. Create the task.** Target = the bare hostname (no scheme/path) used for the `nmap` step, e.g.
+`apiv1.example.com`. Write the goal as a short, factual description that names the exact endpoint(s) you
+care about - the goal text is fed into the planner's decision prompt (`app/engine/orchestrator.py
+PLANNER_SYSTEM_PROMPT`), so naming a URL in it meaningfully steers which one gets tested, as long as its
+host is in scope from step 2. For example:
+
+> Baseline security assessment of example.com and apiv1.example.com. Run a port/service scan on
+> apiv1.example.com. Check https://example.com/login for SQL injection and for missing security headers or
+> misconfigurations, since it handles user credentials. Report any finding with its severity and the
+> evidence that supports it.
+
+Avoid goals phrased as multi-stage instructions ("sign up as a user, then exploit..., then...") - nothing
+executes that; the planner can only choose from the three tools above, once per action.
+
+**4. Install sqlmap for a real SQLi check** - see "Using local nmap/sqlmap installs" above. Without it,
+the sqlmap action fails closed (`tool_not_installed`) and is logged, not silently skipped.
+
+**5. Watch it run.**
+- **Chat** (the task's Main Agent thread) shows the LLM's narration after each action.
+- **System > Logs** shows the decision trail: `llm: planner chose <action> (<target>) - ...` lines, and
+  `llm: planner response unusable (...)` whenever a proposal was rejected (out of scope or bad JSON) and
+  the fallback order was used instead.
+- **Approvals** only fires if a guard rule's policy is `ask`/`deny` for that exact command - the seeded
+  default rules only match destructive shell patterns and exfil strings, so nmap/sqlmap/http_probe won't
+  trigger them unless you've added a custom Intercept rule.
+- **Findings** and **Discover** hold the actual evidence (open ports, the sqlmap verdict, missing security
+  headers) - read those, not just the chat narration, to judge real results.
 
 ## Run with Docker Compose (production shape: Postgres + Redis + worker + sandbox)
 
