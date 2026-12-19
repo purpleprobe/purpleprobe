@@ -14,6 +14,19 @@ against guardrails you control before it runs.
 
 ---
 
+## ⭐ Join the mission: contributors and partners wanted
+
+**We are looking for contributors and partners to extend this project.**
+PurpleProbe is building the open-source future of autonomous, AI-driven penetration testing, and we want you on the team.
+
+- ⭐ **Star this repo** - it takes one click, helps other security teams discover PurpleProbe and keeps the project moving.
+- 🛠️ **Become a contributor** - new sandboxed tools, a real LLM planner, tests, docs, integrations. See [Contributing](#contributing).
+- 🤝 **Partner with us** - security vendors, MSSPs, researchers and AI teams: let's build something bigger together.
+
+**👉 [Contact PurpleSecurity to get involved](https://purplesecurity.org/contact/)**
+
+---
+
 ## Table of contents
 
 - [What is PurpleProbe?](#what-is-purpleprobe)
@@ -424,9 +437,10 @@ Never commit `.env`. It is already listed in the backend `.gitignore`.
 Contributions of all kinds are welcome: bug reports, features, docs, tests, translations and security
 hardening.
 
-**Get in touch by email: [purplesecurityorg@gmail.com](mailto:purplesecurityorg@gmail.com)**
+**⭐ How to support this project? Star the repo, then [contact PurpleSecurity](https://purplesecurity.org/contact/) to
+become a contributor or partner.
 
-Please email us to:
+Please get in touch to:
 
 - propose a feature or larger change before you start working on it,
 - ask to take on one of the areas below,
