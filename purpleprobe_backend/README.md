@@ -124,6 +124,11 @@ version as a network service, AGPL §13 requires you to offer its users the corr
     discovery plus an `endpoint` asset (deduplicated per company). It is recon only, so it never creates a
     finding. Same guard/scope check and sandbox path as nuclei. Not the Python `httpx` library that
     `http_probe` uses in-process - this is the standalone Go CLI. See "httpx setup" below.
+  - **`subfinder`** (`app/engine/tools/subfinder_tool.py`): a 7th built-in tool - passive subdomain
+    enumeration for one domain from public sources (no traffic reaches the target). Results are stored as
+    untested, deduplicated `subdomain` assets plus a discovery, never as findings, and are not fed into
+    active tools automatically because discovered names can sit outside the engagement's scope. See
+    "subfinder setup" below.
 - A task runs its actions in one go (`progress 0/8 -> up to 8/8`, fewer if the planner stops early) and
   then closes itself. If a guard rule asks for approval, the task pauses; approving the request in the
   Approvals page resumes with that *exact* action (no re-prompting the LLM, and any other actions the
@@ -157,10 +162,10 @@ http://127.0.0.1:8787/docs for the interactive API docs.
 With `USE_BACKGROUND_QUEUE=false` (the `.env.example` default), task ticks run in-process via
 `asyncio.create_task` instead of needing Redis/arq - good enough to try the whole flow locally.
 
-### Using local nmap/sqlmap/nuclei/httpx installs (SANDBOX_MODE=local)
+### Using local nmap/sqlmap/nuclei/httpx/subfinder installs (SANDBOX_MODE=local)
 
-In `SANDBOX_MODE=docker` (the default) all four tools are already baked into the sandbox image
-(`Dockerfile.toolbox` installs `nmap sqlmap nuclei httpx-toolkit` via `apt-get`) - nothing to do. This section is only
+In `SANDBOX_MODE=docker` (the default) all five tools are already baked into the sandbox image
+(`Dockerfile.toolbox` installs `nmap sqlmap nuclei httpx-toolkit subfinder` via `apt-get`) - nothing to do. This section is only
 for `SANDBOX_MODE=local`, the dev-only fallback that runs the binaries directly on the host (no Docker,
 no container isolation) - see `app/engine/tools/sandbox.py`. There's no path setting for any of them in
 `.env`; the backend looks for each binary fresh on every call (`shutil.which`, searching `PATH` plus the
@@ -218,6 +223,19 @@ template catalog.
 If httpx isn't found, the action is logged as `tool_not_installed` and no fingerprint is recorded for that
 run. The command (`httpx_tool.build_command`) is deliberately light: one target, `-rate-limit 5`, 15 s
 timeout, at most 3 redirects, no wordlists or path brute forcing.
+
+**subfinder:**
+1. Download the Windows release zip from https://github.com/projectdiscovery/subfinder/releases (macOS/
+   Linux: `brew install subfinder`, or `go install github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest`)
+   and unzip `subfinder.exe` into `tools/subfinder/` under this backend folder - already in `.gitignore`,
+   and the lookup checks it specifically. Verify with `tools\subfinder\subfinder.exe -version`.
+2. In Docker mode nothing to do - `Dockerfile.toolbox` installs it. Rebuild the toolbox image once.
+3. Optional: without API keys subfinder only uses its free sources, so expect fewer results. Keys go in
+   subfinder's own `provider-config.yaml`, not in PurpleProbe's `.env`.
+
+If subfinder isn't found, the action is logged as `tool_not_installed` and no result is recorded for that
+run. The command (`subfinder_tool.build_command`) is passive-only with default sources, `-rate-limit 10` and
+a 3-minute cap; at most 200 names are stored per run.
 
 ### Live traffic capture setup (SANDBOX_MODE-independent - Phase 4)
 

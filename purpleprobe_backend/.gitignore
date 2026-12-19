@@ -89,6 +89,7 @@ venv/
 .venv-mitm/
 tools/nuclei/
 tools/httpx/
+tools/subfinder/
 ENV/
 env/
 .virtualenv/
