@@ -88,6 +88,7 @@ def _run_local_sync(command: list[str], timeout: int) -> ToolResult:
     # binary into <repo>/tools/nuclei/ (sibling of this project's own app/ dir), so look there too.
     project_root = Path(__file__).resolve().parents[3]
     search_path += os.pathsep + str(project_root / "tools" / "nuclei")
+    search_path += os.pathsep + str(project_root / "tools" / "httpx")
     binary = shutil.which(command[0], path=search_path)
     if binary is None:
         return ToolResult(None, "", f"'{command[0]}' is not installed or not on PATH", error="tool_not_installed")

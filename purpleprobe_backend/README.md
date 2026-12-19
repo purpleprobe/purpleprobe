@@ -119,6 +119,11 @@ version as a network service, AGPL §13 requires you to offer its users the corr
     - a real template-based vulnerability scan (CVEs, misconfigurations, exposed panels, default creds)
     against one URL, wired exactly like sqlmap/http_probe (same guard/scope check, same sandbox execution
     path). See "nuclei setup" below for installing the binary.
+  - **`httpx`** (`app/engine/tools/httpx_tool.py`): a 6th built-in tool - ProjectDiscovery's HTTP prober.
+    Fingerprints one URL (status, title, web server, detected technologies, redirects, CDN) and records a
+    discovery plus an `endpoint` asset (deduplicated per company). It is recon only, so it never creates a
+    finding. Same guard/scope check and sandbox path as nuclei. Not the Python `httpx` library that
+    `http_probe` uses in-process - this is the standalone Go CLI. See "httpx setup" below.
 - A task runs its actions in one go (`progress 0/8 -> up to 8/8`, fewer if the planner stops early) and
   then closes itself. If a guard rule asks for approval, the task pauses; approving the request in the
   Approvals page resumes with that *exact* action (no re-prompting the LLM, and any other actions the
@@ -152,10 +157,10 @@ http://127.0.0.1:8787/docs for the interactive API docs.
 With `USE_BACKGROUND_QUEUE=false` (the `.env.example` default), task ticks run in-process via
 `asyncio.create_task` instead of needing Redis/arq - good enough to try the whole flow locally.
 
-### Using local nmap/sqlmap/nuclei installs (SANDBOX_MODE=local)
+### Using local nmap/sqlmap/nuclei/httpx installs (SANDBOX_MODE=local)
 
-In `SANDBOX_MODE=docker` (the default) all three tools are already baked into the sandbox image
-(`Dockerfile.toolbox` installs `nmap sqlmap nuclei` via `apt-get`) - nothing to do. This section is only
+In `SANDBOX_MODE=docker` (the default) all four tools are already baked into the sandbox image
+(`Dockerfile.toolbox` installs `nmap sqlmap nuclei httpx-toolkit` via `apt-get`) - nothing to do. This section is only
 for `SANDBOX_MODE=local`, the dev-only fallback that runs the binaries directly on the host (no Docker,
 no container isolation) - see `app/engine/tools/sandbox.py`. There's no path setting for any of them in
 `.env`; the backend looks for each binary fresh on every call (`shutil.which`, searching `PATH` plus the
@@ -200,6 +205,19 @@ If nuclei isn't found, the action is logged as `tool_not_installed` and no scan 
 that run. The default template set (`app/engine/tools/nuclei_tool.py DEFAULT_TAGS`) is a conservative
 first pass (CVEs/exposures/misconfigurations/default-logins/tech-detection), not nuclei's full ~10k
 template catalog.
+
+**httpx:**
+1. Download the Windows release zip from https://github.com/projectdiscovery/httpx/releases (macOS/Linux:
+   `brew install httpx`, or `go install github.com/projectdiscovery/httpx/cmd/httpx@latest`) and unzip
+   `httpx.exe` into `tools/httpx/` under this backend folder - already in `.gitignore`, and the lookup
+   checks it specifically. Make sure it is the ProjectDiscovery build: `tools\httpx\httpx.exe -version`
+   should print a ProjectDiscovery banner, not the Python package's CLI help.
+2. In Docker mode nothing to do - `Dockerfile.toolbox` installs Kali's `httpx-toolkit` and links it to
+   `httpx`. Rebuild the toolbox image once after pulling this change.
+
+If httpx isn't found, the action is logged as `tool_not_installed` and no fingerprint is recorded for that
+run. The command (`httpx_tool.build_command`) is deliberately light: one target, `-rate-limit 5`, 15 s
+timeout, at most 3 redirects, no wordlists or path brute forcing.
 
 ### Live traffic capture setup (SANDBOX_MODE-independent - Phase 4)
 

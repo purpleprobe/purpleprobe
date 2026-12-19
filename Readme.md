@@ -451,7 +451,7 @@ Useful places to help:
 
 - a real LLM planner for the agent loop (replacing the heuristic),
 - a mitmproxy addon feeding `POST /api/traffic`,
-- more sandboxed tools (httpx, nuclei, ffuf, ...),
+- more sandboxed tools (nuclei and httpx are in; next: ffuf, subfinder, katana, ...),
 - a `pytest` suite for the API and guard pipeline, plus frontend tests,
 - OpenAPI client generation to replace hand-written Angular models.
 
