@@ -1,4 +1,4 @@
-# PurpleProbe
+# PurpleProbe by PurpleSecurity.org
 
 **An open-source, LLM-driven autonomous penetration-testing control room.**
 Define a scope, launch a task, and watch an agent recon, probe and report - with every tool command checked
