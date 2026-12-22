@@ -90,6 +90,7 @@ venv/
 tools/nuclei/
 tools/httpx/
 tools/subfinder/
+tools/katana/
 ENV/
 env/
 .virtualenv/

@@ -90,6 +90,7 @@ def _run_local_sync(command: list[str], timeout: int) -> ToolResult:
     search_path += os.pathsep + str(project_root / "tools" / "nuclei")
     search_path += os.pathsep + str(project_root / "tools" / "httpx")
     search_path += os.pathsep + str(project_root / "tools" / "subfinder")
+    search_path += os.pathsep + str(project_root / "tools" / "katana")
     binary = shutil.which(command[0], path=search_path)
     if binary is None:
         return ToolResult(None, "", f"'{command[0]}' is not installed or not on PATH", error="tool_not_installed")

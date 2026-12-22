@@ -1,16 +1,63 @@
-# PurpleProbe by PurpleSecurity.org
+<div align="center">
 
-**An open-source, LLM-driven autonomous penetration-testing control room.**
-Define a scope, launch a task, and watch an agent recon, probe and report - with every tool command checked
-against guardrails you control before it runs.
+<a href="https://purplesecurity.org">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-light.png">
+    <source media="(prefers-color-scheme: light)" srcset="assets/logo-dark.png">
+    <img src="assets/logo-dark.png" alt="PurpleProbe" width="460">
+  </picture>
+</a>
+
+### Autonomous AI Pentesting Control Room
+
+**Scope it. Launch it. Watch it hack, with a leash.**
 
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
-![Backend](https://img.shields.io/badge/backend-Python%203.12%20%7C%20FastAPI-3776ab)
-![Frontend](https://img.shields.io/badge/frontend-Angular%2020-dd0031)
+![Python](https://img.shields.io/badge/Python-3.12-3776ab?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688?logo=fastapi&logoColor=white)
+![Angular](https://img.shields.io/badge/Angular-20-dd0031?logo=angular&logoColor=white)
+![Security](https://img.shields.io/badge/Security-Penetration%20Testing-c8102e)
+![Sandbox](https://img.shields.io/badge/Sandbox-Docker-2496ed?logo=docker&logoColor=white)
+![MCP](https://img.shields.io/badge/MCP-Connectors-8b5cf6)
+![Tools](https://img.shields.io/badge/Built--in%20tools-7-84cc16)
+![Guardrails](https://img.shields.io/badge/Guardrails-every%20command%20checked-8b5cf6)
+[![GitHub stars](https://img.shields.io/github/stars/purpleprobe/purpleprobe?style=social)](https://github.com/purpleprobe/purpleprobe/stargazers)
+
+**An open-source, LLM-driven penetration-testing control room with scope enforcement, human approvals and
+evidence built in.** Define a scope, launch a task, and watch an agent recon, probe and report, with every tool
+command checked against guardrails you control before it runs.
+
+Built by [PurpleSecurity.org](https://purplesecurity.org) &nbsp;·&nbsp; Open source &nbsp;·&nbsp; Non-profit
+
+[🧭 What is it](#what-is-purpleprobe) &nbsp;•&nbsp;
+[⚡ Why it's different](#why-its-different) &nbsp;•&nbsp;
+[🧰 Features](#features) &nbsp;•&nbsp;
+[🖼️ Screenshots](#screenshots) &nbsp;•&nbsp;
+[🏗️ Architecture](#architecture) &nbsp;•&nbsp;
+[🚀 Installation](#installation) &nbsp;•&nbsp;
+[🤝 Contributing](#contributing)
+
+</div>
+
+---
 
 > **Legal and ethical use only.** PurpleProbe is a security-testing tool. Use it only against systems you own
 > or have **explicit written authorization** to test. Read the [Disclaimer](#disclaimer-and-usage-restrictions)
 > before you install or run anything.
+
+## Why it's different
+
+Most "AI hacking" demos stop at *the model can run nmap*. PurpleProbe is about everything around the model:
+
+| | |
+| --- | --- |
+| 🎯 **Scope-locked** | Every target the planner proposes is checked against your scope rules. Out-of-scope calls are dropped, whatever the goal says. |
+| 🚧 **A leash, not a suggestion** | Every command passes a guardrail layer first: allow, ask a human, or deny. |
+| 🧑‍⚖️ **Human in the loop** | Risky actions wait in a Go / No-Go queue. Approve once and it resumes with that exact action. |
+| 📦 **Throwaway sandboxes** | nmap, sqlmap, nuclei, httpx, subfinder and katana run in short-lived containers, never on the host. |
+| 🧾 **Evidence, not vibes** | A finding is only recorded when real tool output supports it. If a tool can't run, it says so instead of making something up. |
+| 🛟 **Boring fallback** | If the LLM fails or returns nothing useful, the engine falls back to a fixed order instead of improvising. |
+| 🏢 **Multi-tenant** | Every organization is isolated; cross-tenant access returns 404, so IDs can't be enumerated. |
 
 ---
 
@@ -30,6 +77,7 @@ PurpleProbe is building the open-source future of autonomous, AI-driven penetrat
 ## Table of contents
 
 - [What is PurpleProbe?](#what-is-purpleprobe)
+- [Why it's different](#why-its-different)
 - [Features](#features)
 - [Screenshots](#screenshots)
 - [Project status](#project-status)
@@ -56,7 +104,7 @@ PurpleProbe is building the open-source future of autonomous, AI-driven penetrat
 
 PurpleProbe is an operator console plus API for running **autonomous penetration tests**. A business signs up,
 gets its own isolated organization, defines the companies/targets it is authorized to test, and starts tasks.
-An agent loop plans recon and web checks, runs real tools (nmap, sqlmap) inside throwaway sandbox
+An agent loop plans recon and web checks, runs real tools (nmap, sqlmap, nuclei, httpx, subfinder, katana) inside throwaway sandbox
 containers, records findings, traffic and assets, and asks a human for approval when a guardrail rule says so.
 
 It is a Python/FastAPI + Angular re-implementation of the ideas and UI of the
@@ -70,7 +118,7 @@ It is a Python/FastAPI + Angular re-implementation of the ideas and UI of the
   test assets, asset coverage, intercept approvals and report tabs.
 - **Guardrails** - intercept rules and human approvals: every tool command is checked against the
   organization's rules before it runs.
-- **Sandboxed tool execution** - nmap and sqlmap run in short-lived, network-isolated Docker containers
+- **Sandboxed tool execution** - nmap, sqlmap, nuclei, httpx, subfinder and katana run in short-lived, network-isolated Docker containers
   launched by a dedicated worker (the API container never touches the Docker socket).
 - **Scope management** - companies, root domains, IPs, subdomains, services and endpoints; only in-scope assets
   and traffic are ever touched.
@@ -160,7 +208,7 @@ PurpleProbe is **early (v0.1)**. Be clear-eyed about what is real and what is no
  Angular 20 SPA  --HTTP/JSON (JWT)-->  FastAPI API  --->  PostgreSQL (or SQLite for local dev)
  (purpleprobe_angular)                 (purpleprobe_backend)
                                             |
-                                            +--> Redis + arq worker --> Docker --> toolbox container (nmap, sqlmap)
+                                            +--> Redis + arq worker --> Docker --> toolbox container (nmap, sqlmap, nuclei, httpx, subfinder, katana)
 ```
 
 - Responses are camelCase (`app/schemas/common.CamelModel`) and match `purpleprobe_angular/src/app/core/models.ts`.
@@ -451,7 +499,7 @@ Useful places to help:
 
 - a real LLM planner for the agent loop (replacing the heuristic),
 - a mitmproxy addon feeding `POST /api/traffic`,
-- more sandboxed tools (nuclei, httpx and subfinder are in; next: ffuf, katana, ...),
+- more sandboxed tools (nuclei, httpx, subfinder and katana are in; next: ffuf, wafw00f, ...),
 - a `pytest` suite for the API and guard pipeline, plus frontend tests,
 - OpenAPI client generation to replace hand-written Angular models.
 

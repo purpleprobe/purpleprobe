@@ -1,4 +1,4 @@
-# The container image app/engine/tools/sandbox.py launches to actually run nmap/sqlmap/nuclei/httpx/subfinder. One image,
+# The container image app/engine/tools/sandbox.py launches to actually run nmap/sqlmap/nuclei/httpx/subfinder/katana. One image,
 # not one per tool, so there's only one thing to pull/rebuild - the orchestrator passes the full command
 # (binary + args) as the container's command, see app/engine/tools/nmap_tool.py, sqlmap_tool.py,
 # nuclei_tool.py and Settings.sandbox_image. Network access is granted per-run by the sandbox, never host
@@ -7,7 +7,7 @@ FROM kalilinux/kali-rolling
 
 # Kali ships ProjectDiscovery httpx as "httpx-toolkit" (the name "httpx" clashes with the Python package's CLI),
 # so link it to the name httpx_tool.py invokes.
-RUN apt-get update && apt-get install -y --no-install-recommends nmap sqlmap nuclei httpx-toolkit subfinder ca-certificates \
+RUN apt-get update && apt-get install -y --no-install-recommends nmap sqlmap nuclei httpx-toolkit subfinder katana ca-certificates \
     && ln -s /usr/bin/httpx-toolkit /usr/local/bin/httpx \
     && rm -rf /var/lib/apt/lists/*
 
